@@ -3,13 +3,20 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.1.0',
+  version: '1.2.0',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
-  // The address of the App Feedback script. Until it is filled in, feedback waits on the phone and is sent later.
-  inbox: '',
-  // The page that lists all the apps. Credits links to it once it is filled in.
-  more: '',
+  // The address of the App Feedback script. It can only add feedback, never show it.
+  inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
+  // The page that lists all the apps. Credits links to it.
+  more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.2.0', date: 'December 26, 2026', main: 'Called words mark your card by themselves.', items: [
+      'When you’re the caller and a word is on your own card, it’s marked for you. You can turn this off in Settings, under Calling.',
+      'The caller screen says whether the last word is on your card, and tells you if it makes a bingo.',
+      'Undo also takes off the automatic mark.',
+      'Feedback and star ratings are now sent. Any you wrote earlier go out by themselves.',
+      'Credits has a link to all of our apps.'
+    ] },
     { version: '1.1.0', date: 'December 26, 2026', main: '100 words, a separate caller screen and offline play.', items: [
       'Twice as many words: 100, with the near-duplicates taken out.',
       'The caller has its own screen. Swipe left on your card, or tap Caller.',

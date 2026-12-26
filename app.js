@@ -7,16 +7,16 @@ const LINES = [0, 1, 2, 3, 4].flatMap(n => [[0, 1, 2, 3, 4].map(x => n * 5 + x),
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const blank = () => Array.from({ length: 25 }, (_, i) => i === 12);
 const newCard = () => { const c = shuffle(WORDS).slice(0, 24); c.splice(12, 0, FREE); return c; };
-const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, sayWords: false, toured: false });
+const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, sayWords: false, autoMark: true, auto: [], toured: false });
 let S = load(), page = 'card', find = '';
 
 function clean(o) { // keeps only what this version understands
   const d = FRESH(), ok = o && Array.isArray(o.card) && o.card.length === 25 && Array.isArray(o.marks) && o.marks.length === 25; if (!ok) return o && typeof o === 'object' ? { ...d, ...looks(o, d) } : d;
   const card = o.card.map(String), marks = o.marks.map(Boolean), spare = shuffle(WORDS.filter(w => !card.includes(w))), used = new Set();
   card.forEach((w, i) => { if (i !== 12 && (!WORDS.includes(w) || used.has(w))) { card[i] = spare.pop(); marks[i] = false; } used.add(card[i]); }); card[12] = FREE; marks[12] = true;
-  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), wins: +o.wins || 0, games: +o.games || 0, toured: !!o.toured };
+  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, toured: !!o.toured };
 }
-function looks(o, d) { return { look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, sayWords: !!o.sayWords, view: o.view === 'order' ? 'order' : 'all' }; }
+function looks(o, d) { return { look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, sayWords: !!o.sayWords, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
 function load() {
   const o = store.get('game'); if (o) return clean(o);
   try { const p = JSON.parse(localStorage.getItem('p10')); if (p?.cells?.length === 25) return clean({ card: p.cells.map(c => c[0]), marks: p.cells.map(c => c[1]), called: p.called }); } catch { /* no older game */ }
@@ -40,7 +40,7 @@ function draw(focus) {
     <div class="board" role="group" aria-label="Bingo card, 5 rows of 5">${S.card.map((w, i) => i === 12 ? `<div class="sq free${won.has(i) ? ' won' : ''}" data-read="Free space"><span>FREE</span></div>` : `<button type="button" class="sq${won.has(i) ? ' won' : ''}" data-do="mark" data-i="${i}" aria-pressed="${S.marks[i]}" data-read="${esc(w)}${S.marks[i] ? ', marked' : ''}"><span>${esc(w)}</span></button>`).join('')}</div>
     <div class="acts"><button class="btn main" type="button" data-do="newgame">New game</button><button class="btn" type="button" data-do="clear">Clear marks</button></div></main>`
     : `<main class="caller"><div class="head"><h1 tabindex="-1">Caller</h1><p>${S.called.length} of ${WORDS.length} called</p>${readBtn('the caller screen')}</div>
-    <div class="last"><p class="small">Last called</p><p class="big" aria-live="polite">${last ? esc(last) : 'Nothing yet'}</p></div>
+    <div class="last"><p class="small">Last called</p><p class="big" aria-live="polite">${last ? esc(last) : 'Nothing yet'}</p><p class="small">${!last ? 'Tap the button to start' : !S.card.includes(last) ? 'Not on your card' : S.marks[S.card.indexOf(last)] ? 'On your card, and marked' : 'On your card'}</p></div>
     <div class="acts"><button class="btn main" type="button" data-do="call" ${S.called.length === WORDS.length ? 'disabled' : ''}>${S.called.length === WORDS.length ? 'All words called' : 'Call next word'}</button><button class="btn" type="button" data-do="undo" ${last ? '' : 'disabled'}>Undo</button></div>
     <div class="tools"><div class="seg" role="group" aria-label="Show words">${[['all', 'All words'], ['order', 'In order']].map(([v, t]) => `<button type="button" data-do="view" data-v="${v}" aria-pressed="${S.view === v}">${t}</button>`).join('')}</div><label><span class="sr">Search words</span><input id="find" type="search" placeholder="Search" value="${esc(find)}" autocomplete="off"></label></div>
     <div class="list" tabindex="0" role="region" aria-label="${S.view === 'all' ? 'All words' : 'Words in the order they were called'}">${wordList()}</div></main>`) + nav();
@@ -64,14 +64,14 @@ addEventListener('resize', () => { if (page === 'card') fit(); });
 Object.assign(ACTIONS, {
   go: b => { if (page !== b.dataset.to) { page = b.dataset.to; draw('h1'); } },
   mark: b => {
-    const i = +b.dataset.i, before = lines().length; S.marks[i] = !S.marks[i]; const now = lines().length, gained = now > before; if (gained) S.wins++; save(); navigator.vibrate?.(12);
+    const i = +b.dataset.i, before = lines().length; S.marks[i] = !S.marks[i]; S.auto = S.auto.filter(w => w !== S.card[i]); const now = lines().length, gained = now > before; if (gained) S.wins++; save(); navigator.vibrate?.(12);
     draw(`[data-i="${i}"]`); if (gained) bingo(now); else { tone(S.marks[i] ? [[520, .12]] : [[330, .12]]); }
   },
-  clear: () => ask('Clear your marks?', 'Your card keeps the same words.', 'Clear marks', () => { S.marks = blank(); save(); draw('h1'); }),
-  newgame: () => ask('Start a new game?', 'You get a new card, and the caller’s list starts over.', 'New game', () => { S.card = newCard(); S.marks = blank(); S.called = []; S.games++; save(); page = 'card'; draw('h1'); say('New card ready'); }),
+  clear: () => ask('Clear your marks?', 'Your card keeps the same words.', 'Clear marks', () => { S.marks = blank(); S.auto = []; save(); draw('h1'); }),
+  newgame: () => ask('Start a new game?', 'You get a new card, and the caller’s list starts over.', 'New game', () => { S.card = newCard(); S.marks = blank(); S.auto = []; S.called = []; S.games++; save(); page = 'card'; draw('h1'); say('New card ready'); }),
   yes: () => { const f = asked; onClose = null; close(); f?.(); },
-  call: () => { const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; const w = left[Math.floor(Math.random() * left.length)]; S.called.push(w); save(); tone([[660, .12], [880, .16]]); draw('[data-do=call]'); if (S.sayWords) speak(w); $(`.order li:last-child`)?.scrollIntoView({ block: 'nearest' }); },
-  undo: () => { const w = S.called.pop(); save(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
+  call: () => { const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; const w = left[Math.floor(Math.random() * left.length)]; S.called.push(w); const i = S.card.indexOf(w), before = lines().length, hit = S.autoMark && i >= 0 && !S.marks[i]; if (hit) { S.marks[i] = true; S.auto.push(w); } const gained = lines().length > before; if (gained) S.wins++; save(); tone([[660, .12], [880, .16]]); draw('[data-do=call]'); if (gained) bingo(lines().length); if (S.sayWords) speak(gained ? w + '. Bingo!' : w); $(`.order li:last-child`)?.scrollIntoView({ block: 'nearest' }); },
+  undo: () => { const w = S.called.pop(), i = S.card.indexOf(w); if (S.auto.includes(w)) { S.auto = S.auto.filter(x => x !== w); if (i >= 0) S.marks[i] = false; } save(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
   view: b => { S.view = b.dataset.v; save(); draw(`[data-v=${S.view}]`); },
   sound: () => { S.sound = !S.sound; save(); draw('[data-do=sound]'); tone([[523, .1], [784, .16]]); toast(S.sound ? 'Sound is on.' : 'Sound is off.'); },
   brag: () => shareText('BINGO! I got a line in Post 10 Bingo.'),
@@ -80,6 +80,7 @@ Object.assign(ACTIONS, {
     open('Settings', `<form id="set"><details name="s" open><summary>Colors</summary><div class="looks">${Object.entries(THEMES).map(([k, t]) => `<label class="sw-${k}"><input type="radio" name="look" value="${k}" ${k === S.look ? 'checked' : ''}><i aria-hidden="true"></i><span>${t}</span></label>`).join('')}</div>${seg('mode', MODES, S.mode)}</details>
       <details name="s"><summary>Text</summary>${seg('text', TEXTS, S.text)}<label class="check"><input type="checkbox" name="contrast" ${S.contrast ? 'checked' : ''}>High contrast</label></details>
       <details name="s"><summary>Sound</summary><label class="check"><input type="checkbox" name="sound" ${S.sound ? 'checked' : ''}>Play sounds</label>${speech ? `<label class="check"><input type="checkbox" name="sayWords" ${S.sayWords ? 'checked' : ''}>Say each word as it’s called</label><p class="soft small">Uses your phone’s own voice and speed.</p>` : ''}</details>
+      <details name="s"><summary>Calling</summary><label class="check"><input type="checkbox" name="autoMark" ${S.autoMark ? 'checked' : ''}>Mark my card when I call a word</label><p class="soft small">For the caller’s own card. Other players mark theirs on their own phones.</p></details>
       <details name="s"><summary>Backup</summary><p>Saves your game and settings to a small file, so you can bring them back or move to a new phone.</p><button class="btn" type="button" data-do="backup">Save a backup</button><label class="btn file">Bring back a backup<input type="file" accept=".json,application/json"></label></details></form>`, 'Done');
     const f = $('#set'); f.onsubmit = e => e.preventDefault();
     f.onchange = async e => {
@@ -99,7 +100,7 @@ function bingo(n) {
 }
 const TOPICS = [
   ['How to play', ['Watch a post 10 video and listen for the words on your card. When you hear or see one, tap its square.', 'Mark five in a row, across, down or corner to corner, and you have bingo. The middle square is free.', 'Tap a marked square again to unmark it.']],
-  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>.', 'Everyone else plays on their own phone. Each phone makes its own card.', 'Called the wrong thing? <b>Undo</b> puts the last word back.']],
+  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>.', 'Everyone else plays on their own phone. Each phone makes its own card.', 'If a called word is on the caller’s own card, it’s marked by itself. You can turn that off in Settings, under Calling.', 'Called the wrong thing? <b>Undo</b> puts the last word back and takes off its automatic mark.']],
   ['The word list', ['<b>All words</b> is in alphabetical order. Called words are crossed off, with a small number for when they were called.', '<b>In order</b> shows only the called words, first to last, so you can check a winning card.', 'Search finds any word.']],
   ['Colors, text and contrast', ['Open <b>More</b>, then <b>Settings</b>. There are six themes, light and dark, four text sizes and high contrast.', 'On the card, words are as large as the squares allow.']],
   ['Sound and reading aloud', ['The music note turns sounds on or off. They start off.', 'In Settings, under Sound, your phone can say each word it calls.', 'The speaker button reads a screen aloud in your phone’s own voice. Tap it again to stop. To change the voice or speed, use your phone’s text-to-speech settings.']],
