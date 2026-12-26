@@ -3,7 +3,7 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.5.0',
+  version: '1.5.1',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -12,6 +12,10 @@ self.APP = {
   // The page that lists all the apps. Credits links to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.5.1', date: 'December 26, 2026', main: 'Clearer buttons for sound and read aloud.', items: [
+      'The sound button at the top is now a music note, the same as our other apps.',
+      'The read aloud button is now a letter A with sound waves, so it doesn\u2019t look like a volume switch.'
+    ] },
     { version: '1.5.0', date: 'December 26, 2026', main: 'Room codes connect your phones, and six kinds of bingo.', items: [
       'Room codes: the caller shares a code, and called words show up on everyone’s card. No listening needed.',
       'Six kinds of bingo: any line, diagonal, L shape, square, middle nine and full board. The squares you need are highlighted.',
