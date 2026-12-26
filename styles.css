@@ -1,4 +1,5 @@
 /* Classic, and the colors every theme starts from */
+dialog.working { --p: var(--paper); --i: var(--ink); --on: var(--on-go); }
 :root {
   color-scheme: light dark;
   --page: light-dark(#e7efee, #0b1f27); --paper: light-dark(#ffffff, #14303b); --ink: light-dark(#10262e, #eef6f5); --soft: light-dark(#4a6068, #b3c8cd); --rule: light-dark(#c3d2d3, #2f505c); --edge: light-dark(#5e7a82, #7f9ea8);

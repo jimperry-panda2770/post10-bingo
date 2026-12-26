@@ -84,7 +84,7 @@ function begin(role, text) { // a fresh card, whatever the kind of game
 function leave() { // the caller closes the room; a player just goes
   const r = S.room; if (!r) return; if (r.key) send({ act: 'end', key: r.key }); S.room = null; news = []; clearTimeout(checking); save();
 }
-const wait = b => { b.disabled = true; b.textContent = 'Connecting…'; };
+const wait = () => Working.show('Connecting…');
 function typeSheet(role, again) {
   open('What kind of bingo?', `${typePick()}${again ? btn('startagain', 'Start the next game', true) : role === 'caller' && APP.rooms ? btn('startroom', 'Start with a room code', true) + btn('startcaller', 'Start without a code') : btn(role === 'caller' ? 'startcaller' : role === 'player' ? 'startplayer' : 'startvideo', 'Start', true)}`, 'Cancel'); typeWatch();
 }
@@ -92,9 +92,9 @@ function joinSheet(code = '') {
   open('Join a room', `<form id="jn"><label class="field">Room code<input id="code" type="text" maxlength="12" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Like DUCK42" value="${esc(code && code)}"></label><p class="err" role="alert"></p><button class="btn main" type="submit">Join</button><p class="soft small">The caller has the code. You get a new card, and called words blink on it. Playing as <b>${esc(S.name)}</b>.</p></form>${btn('nocode', 'Play without a code')}`, 'Cancel');
   const f = $('#jn'); if (!code) $('#code').focus();
   f.onsubmit = async e => {
-    e.preventDefault(); const b = $('.main', f), c = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{3,8}\d\d$/.test(c)) { $('.err', f).textContent = 'A code is a word and two numbers, like DUCK42.'; return; }
-    wait(b); const card = newCard(), r = await send({ act: 'join', code: c, name: S.name, card }); if (!f.isConnected) return; if (!r?.ok) { b.disabled = false; b.textContent = 'Join'; $('.err', f).textContent = sorry(r); return; }
-    if (S.room?.code !== r.code) leave(); enter(r); begin('player', `You’re in. The game is ${TYPES[S.type].name}.`); S.card = card; heard = r.called.at(-1) || ''; save(); draw('h1'); soon();
+    e.preventDefault(); const c = $('#code').value.toUpperCase().replace(/[^A-Z0-9]/g, ''); if (!/^[A-Z]{3,8}\d\d$/.test(c)) { $('.err', f).textContent = 'A code is a word and two numbers, like DUCK42.'; return; }
+    wait(); const card = newCard(), r = await send({ act: 'join', code: c, name: S.name, card }); if (!f.isConnected) { Working.off(); return; } if (!r?.ok) { Working.off(); $('.err', f).textContent = sorry(r); return; }
+    if (S.room?.code !== r.code) leave(); enter(r); begin('player', `You’re in. The game is ${TYPES[S.type].name}.`); S.card = card; heard = r.called.at(-1) || ''; save(); draw('h1'); soon(); Working.done('You’re in the room.');
   };
 }
 Object.assign(ACTIONS, {
@@ -107,10 +107,10 @@ Object.assign(ACTIONS, {
   startplayer: () => { leave(); begin('player', ear.on ? 'Listening for called words.' : 'Tap the ear at the top to have your phone listen.'); },
   startvideo: () => { leave(); begin('video', 'Put on a video and listen for your words.'); },
   startroom: () => { const type = S.type; withName(async () => {
-    if (!$('[data-do=startroom]')) { S.type = type; typeSheet('caller'); } const b = $('[data-do=startroom]'); wait(b); const card = newCard(), r = await send({ act: 'create', name: S.name, type: S.type, card }); if (!b.isConnected) return; if (!r?.ok) { b.disabled = false; b.textContent = 'Start with a room code'; toast(sorry(r)); return; }
-    leave(); enter(r, r.key); begin('caller'); S.card = card; save(); draw(); ACTIONS.room(); soon();
+    if (!$('[data-do=startroom]')) { S.type = type; typeSheet('caller'); } const b = $('[data-do=startroom]'); wait(); const card = newCard(), r = await send({ act: 'create', name: S.name, type: S.type, card }); if (!b.isConnected) { Working.off(); return; } if (!r?.ok) { Working.fail(sorry(r)); return; }
+    leave(); enter(r, r.key); begin('caller'); S.card = card; save(); draw(); ACTIONS.room(); soon(); Working.done('Your room is ready.');
   }); },
-  startagain: async b => { const room = S.room; if (!room) return; wait(b); const card = newCard(), r = await send({ act: 'again', key: room.key, type: S.type, card }); if (!b.isConnected || S.room !== room) return; if (!r?.ok) { b.disabled = false; b.textContent = 'Start the next game'; toast(sorry(r)); return; } enter(r, room.key); begin('caller', 'Everyone in the room gets a new card.'); S.card = card; save(); draw('h1'); soon(); },
+  startagain: async b => { const room = S.room; if (!room) return; wait(); const card = newCard(), r = await send({ act: 'again', key: room.key, type: S.type, card }); if (!b.isConnected || S.room !== room) { Working.off(); return; } if (!r?.ok) { Working.fail(sorry(r)); return; } enter(r, room.key); begin('caller', 'Everyone in the room gets a new card.'); S.card = card; save(); draw('h1'); soon(); Working.done('The next game is ready.'); },
   room: () => { if (!S.room) return; const mine = !!S.room.key; open(S.room.code, `<p>${TYPES[S.type].name}. ${mine ? 'Players tap <b>Someone else is calling</b> and type this code, or point their camera here.' : `${esc(S.room.caller)} is calling.`}</p>${mine ? qr() : ''}<ul id="who" class="who" aria-label="Playing">${who()}</ul><div class="row">${btn('invite', 'Send the link')}${btn('leaveroom', mine ? 'Close the room' : 'Leave the room')}</div>`, S.called.length || !mine ? 'Back to the game' : 'Start playing'); },
   invite: () => shareText(`Join my Post 10 Bingo room. The code is ${S.room.code}.`, link()),
   leaveroom: () => { const mine = S.room.key; ask(mine ? 'Close the room?' : 'Leave the room?', mine ? 'Called words stop reaching the other phones. Everyone keeps their card.' : 'You keep your card, but called words won’t reach this phone.', mine ? 'Close the room' : 'Leave', () => { leave(); draw('h1'); }); }
