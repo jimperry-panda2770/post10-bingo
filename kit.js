@@ -4,6 +4,7 @@ const $ = (s, el = document) => el.querySelector(s), esc = s => String(s ?? '').
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(APP.id + '.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(APP.id + '.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 const ICONS = {
+  play: 'M3.500 5h17v14h-17zM10 9v6l5-3z',
   horn: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100', ear: 'M6 9.500a6 6 0 0 1 12 0c0 3-1.800 4-3 5.500s-.8 2.500-1.700 4a3 3 0 0 1-5.300-.8M9.300 10a2.800 2.800 0 0 1 5.500 0c0 1.700-2.300 2-2.300 4',
   cards: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16',
   note: 'M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zm0 0V5l11-2v12m0 0a3 3 0 1 1-6 0a3 3 0 0 1 6 0z', off: 'M3 3l18 18', talk: 'M4 5h16v11H11l-5 4v-4H4z', help: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM9.5 9.5a2.6 2.6 0 1 1 3.7 2.5c-.8.4-1.2.9-1.2 1.7M12 16.8v.1',
@@ -30,7 +31,7 @@ ACTIONS.close = close;
 
 /* ---------- Read aloud, with the phone's own voices ---------- */
 const speech = window.speechSynthesis; let reading = 0;
-function hush() { reading++; try { speech?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('[data-do=read].on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('speak'); b.setAttribute('aria-label', b.dataset.label || 'Read this aloud'); self.onHush?.(b); } }
+function hush() { reading++; try { speech?.cancel(); } catch { /* nothing to stop */ } self.onQuiet?.(); document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('[data-do=read].on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('speak'); b.setAttribute('aria-label', b.dataset.label || 'Read this aloud'); self.onHush?.(b); } }
 function speak(text) { if (!speech) return; try { speech.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speech.speak(u); } catch { /* no voice here */ } }
 ACTIONS.read = b => {
   if (b.classList.contains('on')) return hush();

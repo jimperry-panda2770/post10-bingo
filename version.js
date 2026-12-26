@@ -3,13 +3,19 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.3.0',
+  version: '1.4.0',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
   // The page that lists all the apps. Credits links to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.4.0', date: 'December 26, 2026', main: 'Clearer calling, and New game asks how you’re playing.', items: [
+      'The megaphone now says “Next word”, the word, its spelling, then the word again slowly.',
+      'You can’t call another word until your phone finishes saying the last one. Undo stops it early.',
+      'New game asks how you’re playing: as the caller, with someone else calling, or with a video.',
+      'If a called word makes a bingo, the huzzah waits until the word has been said.'
+    ] },
     { version: '1.3.0', date: 'December 26, 2026', main: 'Spoken words, a bingo celebration, and phones that listen.', items: [
       'The caller’s phone can say each word aloud. Tap the megaphone at the top to turn it on.',
       'Get a bingo and you hear a huzzah while the line flashes.',
