@@ -4,6 +4,7 @@ const $ = (s, el = document) => el.querySelector(s), esc = s => String(s ?? '').
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(APP.id + '.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(APP.id + '.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 const ICONS = {
+  apps: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', info: 'M12 2.8a9.2 9.2 0 1 0 0 18.4a9.2 9.2 0 1 0 0-18.4M12 11v6M12 7.2v.1',
   person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6',
   play: 'M3.500 5h17v14h-17zM10 9v6l5-3z',
   horn: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100', ear: 'M6 9.500a6 6 0 0 1 12 0c0 3-1.800 4-3 5.500s-.8 2.500-1.700 4a3 3 0 0 1-5.300-.8M9.300 10a2.800 2.800 0 0 1 5.500 0c0 1.700-2.300 2-2.300 4',
@@ -107,7 +108,8 @@ function help(topics, lead = '') {
     l.innerHTML = hit.map(([t, b]) => `<h3>${t}</h3>${b.map(p => `<p>${p}</p>`).join('')}`).join('') + nh.map(n => `<h3>${n[0]}</h3><p>${esc(n[1])}</p>`).join(''); $('#hn').hidden = !!(hit.length + nh.length); say(hit.length + nh.length ? `${hit.length + nh.length} found` : 'Nothing found');
   };
 }
-ACTIONS.credits = () => open('Credits', `<p class="by">Made by Jim Perry and Claude.</p><dl><dt>Jim Perry</dt><dd>The idea, the decisions and the testing</dd><dt>Claude</dt><dd>The design, code and writing. Claude is an AI made by Anthropic.</dd></dl>${APP.thanks ? `<p>${APP.thanks}</p>` : ''}${APP.more ? `<p><a class="btn" href="${esc(APP.more)}" target="_blank" rel="noopener">See more of our apps</a></p>` : ''}<p class="soft small">${APP.name}, version ${APP.version}</p>`);
+ACTIONS.apps = () => { if (!APP.more) return; const a = document.createElement('a'); a.href = APP.more; a.target = '_blank'; a.rel = 'noopener'; a.click(); };
+ACTIONS.credits = () => open('About this app', `<p class="by">Made by Jim Perry and Claude.</p><dl><dt>Jim Perry</dt><dd>The idea, the decisions and the testing</dd><dt>Claude</dt><dd>The design, code and writing. Claude is an AI made by Anthropic.</dd></dl>${APP.thanks ? `<p>${APP.thanks}</p>` : ''}${APP.more ? `<p><a class="btn" href="${esc(APP.more)}" target="_blank" rel="noopener">See more of our apps</a></p>` : ''}<p class="soft small">${APP.name}, version ${APP.version}</p>`);
 
 /* ---------- Updates: a new version downloads quietly, then waits for a yes ---------- */
 let reg = null, ready = null, wanted = false; const LAST = store.get('version'); let cameFrom = null;
