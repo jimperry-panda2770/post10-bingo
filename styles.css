@@ -16,7 +16,8 @@ dialog.working { --p: var(--paper); --i: var(--ink); --on: var(--on-go); }
 * { box-sizing: border-box; min-width: 0; }
 html { font: 400 1rem/1.4 Roboto, "Segoe UI", system-ui, sans-serif; color: var(--ink); background: var(--page); -webkit-text-size-adjust: 100%; }
 html[data-text=large] { font-size: 1.15rem; } html[data-text=xl] { font-size: 1.3rem; } html[data-text=xxl] { font-size: 1.5rem; }
-body { margin: 0; height: 100dvh; display: flex; flex-direction: column; overscroll-behavior: none; }
+/* Held to the part of the screen you can see, so the menu is never below it */
+body { margin: 0; position: fixed; inset: 0; display: flex; flex-direction: column; overscroll-behavior: none; }
 h1, h2, h3, p, ul, ol, dl, dd, fieldset { margin: 0; padding: 0; } fieldset { border: 0; } h1, h2 { line-height: 1.15; } h1 { font-size: 1.4rem; font-weight: 800; } h2 { font-size: 1.35rem; font-weight: 800; } h3 { font-size: 1.05rem; }
 h1:focus, h2:focus { outline: none; } :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -70,8 +71,10 @@ details { border-bottom: 1px solid var(--rule); } summary { min-height: 2.7rem; 
 .party { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .party i { position: absolute; top: -12px; width: 10px; height: 14px; border-radius: 3px; animation: fall 2.4s ease-in forwards; } .c0 { background: var(--go); } .c1 { background: var(--mark); } .c2 { background: var(--won); } .c3 { background: var(--edge); } @keyframes fall { to { transform: translateY(80vh) rotate(540deg); opacity: 0; } }
 /* Very large text on a small phone: the frame around the card stops growing, so the card keeps its room */
 .top b { white-space: nowrap; font-size: min(1.1rem, 5vw); } .top .lit { background: var(--on-top); color: var(--top); } .top .round { width: min(2.9rem, 12.5vw); height: min(2.9rem, 12.5vw); }
-.card { overflow: hidden auto; } .card .board { min-height: min(15rem, 38dvh); } .card h1 { font-size: min(1.4rem, 7vw); white-space: nowrap; } .card .huzzah h1 { font-size: min(1.9rem, 10vw); } .card .head { min-height: min(3.2rem, 15vw); } .card #status { font-size: min(.9rem, 4.2vw); } .now small { font-size: min(.85rem, 3.9vw); white-space: nowrap; } .now b { font-size: min(1.5rem, 7vw); white-space: nowrap; }
+.card { overflow: hidden auto; }
+/* Squares are never taller than they are wide. On a short screen they get shorter, so everything fits */
+.card .board { flex: 0 1 auto; width: 100%; aspect-ratio: 1; margin-block: auto; min-height: min(15rem, 38dvh); } .card h1 { font-size: min(1.4rem, 7vw); white-space: nowrap; } .card .huzzah h1 { font-size: min(1.9rem, 10vw); } .card .head { min-height: min(3.2rem, 15vw); } .card #status { font-size: min(.9rem, 4.2vw); } .now small { font-size: min(.85rem, 3.9vw); white-space: nowrap; } .now b { font-size: min(1.5rem, 7vw); white-space: nowrap; }
 .card .btn { font-size: min(1rem, 5vw); min-height: min(3rem, 3.2rem, 14vw); padding: .3rem; }
-@media (orientation: landscape) and (max-height: 30rem) { body { height: auto; min-height: 100dvh; } .board { min-height: 20rem; } .list { min-height: 14rem; } }
+@media (orientation: landscape) and (max-height: 30rem) { body { position: static; min-height: 100dvh; } .card .board { flex: 1 0 auto; aspect-ratio: auto; } .board { min-height: 20rem; } .list { min-height: 14rem; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { .sq[aria-pressed=true], .sq.free, .sq.won, .sq.look, .seg [aria-pressed=true], .seg label:has(:checked) { border: 4px solid Highlight; } }
