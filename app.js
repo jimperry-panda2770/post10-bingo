@@ -7,8 +7,8 @@ const LINES = [0, 1, 2, 3, 4].flatMap(n => [[0, 1, 2, 3, 4].map(x => n * 5 + x),
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const blank = () => Array.from({ length: 25 }, (_, i) => i === 12);
 const newCard = () => { const c = shuffle(WORDS).slice(0, 24); c.splice(12, 0, FREE); return c; };
-const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, sayWords: false, autoMark: true, auto: [], toured: false });
-let S = load(), page = 'card', find = '';
+const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, voice: false, huzzah: true, earOk: false, autoMark: true, auto: [], toured: false });
+let S = load(), page = 'card', find = '', win = null, heard = ''; // win: the line just made. heard: the last word a listening phone picked up
 
 function clean(o) { // keeps only what this version understands
   const d = FRESH(), ok = o && Array.isArray(o.card) && o.card.length === 25 && Array.isArray(o.marks) && o.marks.length === 25; if (!ok) return o && typeof o === 'object' ? { ...d, ...looks(o, d) } : d;
@@ -16,7 +16,7 @@ function clean(o) { // keeps only what this version understands
   card.forEach((w, i) => { if (i !== 12 && (!WORDS.includes(w) || used.has(w))) { card[i] = spare.pop(); marks[i] = false; } used.add(card[i]); }); card[12] = FREE; marks[12] = true;
   return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, toured: !!o.toured };
 }
-function looks(o, d) { return { look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, sayWords: !!o.sayWords, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
+function looks(o, d) { return { look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, voice: !!(o.voice ?? o.sayWords), huzzah: o.huzzah !== false, earOk: !!o.earOk, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
 function load() {
   const o = store.get('game'); if (o) return clean(o);
   try { const p = JSON.parse(localStorage.getItem('p10')); if (p?.cells?.length === 25) return clean({ card: p.cells.map(c => c[0]), marks: p.cells.map(c => c[1]), called: p.called }); } catch { /* no older game */ }
@@ -26,20 +26,34 @@ const save = () => store.set('game', S);
 const lines = () => LINES.filter(l => l.every(i => S.marks[i])), dress = () => { const r = document.documentElement.dataset; r.look = S.look; r.mode = S.mode; r.text = S.text; r.contrast = S.contrast ? 'high' : ''; };
 
 /* ---------- Sounds, made on the phone ---------- */
-let ac = null; function tone(list) { if (!S.sound) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let t = ac.currentTime + .02; for (const [f, d, type = 'triangle', v = .16] of list) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .72; } } catch { /* no sound here */ } }
+let ac = null; function tone(list, always) { if (!S.sound && !always) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let t = ac.currentTime + .02; for (const [f, d, type = 'triangle', v = .16] of list) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .72; } } catch { /* no sound here */ } }
 
 /* ---------- Drawing ---------- */
-const topBar = () => `<header class="top"><b>Post 10 Bingo</b><span><button class="round" type="button" data-do="sound" aria-pressed="${S.sound}" aria-label="Sound">${icon('note', !S.sound)}</button><button class="round" type="button" data-do="feedback" aria-label="Feedback">${icon('talk')}</button><button class="round" type="button" data-do="help" aria-label="Help">${icon('help')}</button></span></header>`;
-const TAB = { card: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', caller: 'M4 10v4h3l8 5V5L7 10zM18.500 9a4 4 0 0 1 0 6' };
+const quiet = () => !S.sound && !S.huzzah;
+// A phone is either calling or playing, so one spot at the top holds the switch it needs: a megaphone for the caller, an ear for a player.
+const roleBtn = () => page === 'caller' || calling() ? (speech ? `<button class="round${S.voice ? ' lit' : ''}" type="button" data-do="voice" aria-pressed="${S.voice}" aria-label="Say called words">${icon('horn', !S.voice)}</button>` : '') : `<button class="round${ear.on ? ' lit' : ''}" type="button" data-do="ear" aria-pressed="${ear.on}" aria-label="Listen for called words">${icon('ear', !ear.on)}</button>`;
+const topBar = () => `<header class="top"><b>Post 10 Bingo</b><span>${roleBtn()}<button class="round" type="button" data-do="audio" aria-haspopup="dialog" aria-label="Sound and listening">${icon('speak', quiet())}</button><button class="round" type="button" data-do="feedback" aria-label="Feedback">${icon('talk')}</button><button class="round" type="button" data-do="help" aria-label="Help">${icon('help')}</button></span></header>`;
+const TAB = { card: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', caller: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100' };
 const nav = () => `<nav aria-label="Main menu">${[['card', 'Card'], ['caller', 'Caller']].map(([k, t]) => `<button type="button" data-do="go" data-to="${k}" ${page === k ? 'aria-current="page"' : ''}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB[k]}"/></svg>${t}</button>`).join('')}<button type="button" data-do="more" aria-haspopup="dialog">${icon('more')}More</button></nav>`;
-const readBtn = what => speech ? `<button class="round" type="button" data-do="read" aria-label="Read ${what} aloud">${icon('speak')}</button>` : '';
 function tally() { const n = S.marks.filter(Boolean).length - 1, l = lines().length; return l ? `${l} ${l === 1 ? 'line' : 'lines'}. ${n} of 24 marked` : `${n} of 24 marked`; }
+const calling = () => S.called.length > 0, allCalled = () => S.called.length === WORDS.length;
+const btn = (act, text, lit) => `<button class="btn${lit ? ' main' : ''}" type="button" data-do="${act}">${text}</button>`;
+function nowBox() { // the word to look for, beside "Your card"
+  const w = calling() ? S.called.at(-1) : heard; if (!w) return ear.on ? `<small>Listening…</small>` : '';
+  return `<small>${calling() ? 'Now' : 'Heard'}${S.card.includes(w) ? '' : ', not on your card'}</small><b>${esc(w)}</b>`;
+}
+function cardActs() {
+  if (win) return `<div class="acts">${btn('readback', win.lines > 1 ? 'Read back the lines' : 'Read back the line', true)}</div><div class="acts">${btn('keep', 'Keep playing')}${btn('newgame', 'New game')}${btn('brag', 'Share')}</div>`;
+  const started = S.marks.filter(Boolean).length > 1;
+  return `<div class="acts">${calling() && !allCalled() ? btn('call', 'Call next word', true) : btn('newgame', 'New game', !started || allCalled())}${btn('clear', 'Clear marks')}</div>`;
+}
 function draw(focus) {
-  hush(); const last = S.called.at(-1), won = new Set(lines().flat());
-  app.innerHTML = topBar() + (page === 'card' ? `<main class="card"><div class="head"><h1 tabindex="-1">Your card</h1><p id="status">${tally()}</p>${readBtn('your card')}</div>
-    <div class="board" role="group" aria-label="Bingo card, 5 rows of 5">${S.card.map((w, i) => i === 12 ? `<div class="sq free${won.has(i) ? ' won' : ''}" data-read="Free space"><span>FREE</span></div>` : `<button type="button" class="sq${won.has(i) ? ' won' : ''}" data-do="mark" data-i="${i}" aria-pressed="${S.marks[i]}" data-read="${esc(w)}${S.marks[i] ? ', marked' : ''}"><span>${esc(w)}</span></button>`).join('')}</div>
-    <div class="acts"><button class="btn main" type="button" data-do="newgame">New game</button><button class="btn" type="button" data-do="clear">Clear marks</button></div></main>`
-    : `<main class="caller"><div class="head"><h1 tabindex="-1">Caller</h1><p>${S.called.length} of ${WORDS.length} called</p>${readBtn('the caller screen')}</div>
+  hush(); const last = S.called.at(-1), won = new Set(lines().flat()), fresh = new Set(win?.squares);
+  const cls = i => (won.has(i) ? ' won' : '') + (fresh.has(i) ? ' flash' : '') + (!calling() && heard && S.card[i] === heard && !S.marks[i] ? ' look' : '');
+  app.innerHTML = topBar() + (page === 'card' ? `<main class="card"><div class="head${win ? ' huzzah' : ''}"><div><h1 tabindex="-1">${win ? 'Huzzah! Bingo!' : 'Your card'}</h1><p id="status">${tally()}</p></div>${win ? '' : `<p class="now" aria-live="polite">${nowBox()}</p>`}</div>
+    <div class="board" role="group" aria-label="Bingo card, 5 rows of 5">${S.card.map((w, i) => i === 12 ? `<div class="sq free${cls(i)}" data-read="Free space"><span>FREE</span></div>` : `<button type="button" class="sq${cls(i)}" data-do="mark" data-i="${i}" aria-pressed="${S.marks[i]}" data-read="${esc(w)}${S.marks[i] ? ', marked' : ''}"><span>${esc(w)}</span></button>`).join('')}</div>
+    ${cardActs()}</main>`
+    : `<main class="caller"><div class="head"><h1 tabindex="-1">Caller</h1><p>${S.called.length} of ${WORDS.length} called</p></div>
     <div class="last"><p class="small">Last called</p><p class="big" aria-live="polite">${last ? esc(last) : 'Nothing yet'}</p><p class="small">${!last ? 'Tap the button to start' : !S.card.includes(last) ? 'Not on your card' : S.marks[S.card.indexOf(last)] ? 'On your card, and marked' : 'On your card'}</p></div>
     <div class="acts"><button class="btn main" type="button" data-do="call" ${S.called.length === WORDS.length ? 'disabled' : ''}>${S.called.length === WORDS.length ? 'All words called' : 'Call next word'}</button><button class="btn" type="button" data-do="undo" ${last ? '' : 'disabled'}>Undo</button></div>
     <div class="tools"><div class="seg" role="group" aria-label="Show words">${[['all', 'All words'], ['order', 'In order']].map(([v, t]) => `<button type="button" data-do="view" data-v="${v}" aria-pressed="${S.view === v}">${t}</button>`).join('')}</div><label><span class="sr">Search words</span><input id="find" type="search" placeholder="Search" value="${esc(find)}" autocomplete="off"></label></div>
@@ -64,28 +78,51 @@ addEventListener('resize', () => { if (page === 'card') fit(); });
 Object.assign(ACTIONS, {
   go: b => { if (page !== b.dataset.to) { page = b.dataset.to; draw('h1'); } },
   mark: b => {
-    const i = +b.dataset.i, before = lines().length; S.marks[i] = !S.marks[i]; S.auto = S.auto.filter(w => w !== S.card[i]); const now = lines().length, gained = now > before; if (gained) S.wins++; save(); navigator.vibrate?.(12);
-    draw(`[data-i="${i}"]`); if (gained) bingo(now); else { tone(S.marks[i] ? [[520, .12]] : [[330, .12]]); }
+    const i = +b.dataset.i, was = lines(); S.marks[i] = !S.marks[i]; S.auto = S.auto.filter(w => w !== S.card[i]); save(); navigator.vibrate?.(12);
+    if (made(was)) return bingo(); win = null; draw(`[data-i="${i}"]`); tone(S.marks[i] ? [[520, .12]] : [[330, .12]]);
   },
-  clear: () => ask('Clear your marks?', 'Your card keeps the same words.', 'Clear marks', () => { S.marks = blank(); S.auto = []; save(); draw('h1'); }),
-  newgame: () => ask('Start a new game?', 'You get a new card, and the caller’s list starts over.', 'New game', () => { S.card = newCard(); S.marks = blank(); S.auto = []; S.called = []; S.games++; save(); page = 'card'; draw('h1'); say('New card ready'); }),
+  clear: () => ask('Clear your marks?', 'Your card keeps the same words.', 'Clear marks', () => { S.marks = blank(); S.auto = []; win = null; save(); draw('h1'); }),
+  newgame: () => ask('Start a new game?', 'You get a new card, and the caller’s list starts over.', 'New game', () => { S.card = newCard(); S.marks = blank(); S.auto = []; S.called = []; S.games++; win = null; heard = ''; save(); page = 'card'; draw('h1'); say('New card ready'); }),
   yes: () => { const f = asked; onClose = null; close(); f?.(); },
-  call: () => { const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; const w = left[Math.floor(Math.random() * left.length)]; S.called.push(w); const i = S.card.indexOf(w), before = lines().length, hit = S.autoMark && i >= 0 && !S.marks[i]; if (hit) { S.marks[i] = true; S.auto.push(w); } const gained = lines().length > before; if (gained) S.wins++; save(); tone([[660, .12], [880, .16]]); draw('[data-do=call]'); if (gained) bingo(lines().length); if (S.sayWords) speak(gained ? w + '. Bingo!' : w); $(`.order li:last-child`)?.scrollIntoView({ block: 'nearest' }); },
-  undo: () => { const w = S.called.pop(), i = S.card.indexOf(w); if (S.auto.includes(w)) { S.auto = S.auto.filter(x => x !== w); if (i >= 0) S.marks[i] = false; } save(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
+  call: () => {
+    const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; if (ear.on) { ear.stop(); toast('This phone is the caller now, so it stopped listening.'); }
+    const w = left[Math.floor(Math.random() * left.length)], i = S.card.indexOf(w), was = lines(); S.called.push(w); heard = ''; if (S.autoMark && i >= 0 && !S.marks[i]) { S.marks[i] = true; S.auto.push(w); } save();
+    // "Next word" is what the listening phones wait for. Saying the word twice gives them, and people, a second chance.
+    const line = `Next word: ${w}, ${w}.`; if (made(was)) return bingo(line);
+    win = null; tone([[660, .12], [880, .16]]); draw('[data-do=call]'); if (page === 'card') { if (allCalled()) $('h1').focus(); blink(w); } if (S.voice) speak(line); $(`.order li:last-child`)?.scrollIntoView({ block: 'nearest' });
+  },
+  keep: () => { win = null; draw(calling() && !allCalled() ? '[data-do=call]' : 'h1'); },
+  undo: () => { const w = S.called.pop(), i = S.card.indexOf(w); if (S.auto.includes(w)) { S.auto = S.auto.filter(x => x !== w); if (i >= 0) S.marks[i] = false; } win = null; save(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
   view: b => { S.view = b.dataset.v; save(); draw(`[data-v=${S.view}]`); },
-  sound: () => { S.sound = !S.sound; save(); draw('[data-do=sound]'); tone([[523, .1], [784, .16]]); toast(S.sound ? 'Sound is on.' : 'Sound is off.'); },
+  audio: () => {
+    const tick = (n, on, t, sub) => `<label class="check"><input type="checkbox" name="${n}" ${on ? 'checked' : ''}><span>${t}${sub ? `<small class="soft">${sub}</small>` : ''}</span></label>`;
+    open('Sound and listening', `<form id="snd">${tick('sound', S.sound, 'Sound effects')}${speech ? tick('huzzah', S.huzzah, 'Huzzah for a bingo') + tick('voice', S.voice, 'Say called words', 'For the caller. In your phone’s own voice.') : ''}
+      ${tick('ear', ear.on, 'Listen for called words <span class="tag">Beta</span>', 'For players. When the caller’s phone says a word on your card, it blinks.')}</form>${speech ? btn('readscreen', page === 'card' ? 'Read my card aloud' : 'Read the caller screen aloud') : ''}`, 'Done');
+    const f = $('#snd'); f.onsubmit = e => e.preventDefault(); onClose = () => { draw('[data-do=audio]'); };
+    f.onchange = e => {
+      const t = e.target; if (t.name === 'ear') { ACTIONS.ear(); t.checked = ear.on; return; }
+      S[t.name] = t.checked; save(); if (t.name === 'sound') tone([[523, .1], [784, .16]]); else if (t.checked) speak(t.name === 'huzzah' ? 'Huzzah!' : 'Culvert'); else hush();
+    };
+  },
+  voice: () => { S.voice = !S.voice; save(); draw('[data-do=voice]'); if (S.voice) speak('Calling words out loud.'); toast(S.voice ? 'Called words are spoken.' : 'Called words are silent.'); },
+  ear: () => {
+    if (ear.on) { ear.stop('Listening is off.'); return; }
+    if (!ear.can) toast('This browser can’t listen for words. Try Chrome on Android or Safari on iPhone.'); else if (calling()) toast('This phone is the caller. Start a new game to listen instead.'); else if (S.earOk) { ear.start(); toast('Listening for called words.'); } else earAsk();
+  },
+  earyes: () => { S.earOk = true; save(); ear.start(); close(); },
+  readscreen: () => { try { speech.speak(new SpeechSynthesisUtterance('')); } catch { /* wakes the voice on iPhones */ } onClose = () => { draw(); const b = $('[data-do=audio]'); b.dataset.do = 'read'; ACTIONS.read(b); b.focus({ preventScroll: true }); }; close(); },
+  readback,
   brag: () => shareText('BINGO! I got a line in Post 10 Bingo.'),
-  more: () => open('More', `<div class="menu">${row('gear', 'Settings', 'settings', THEMES[S.look])}${row('share', 'Share this app', 'share')}${row('talk', 'Feedback and rating', 'feedback')}${row('phone', 'Put it on your phone', 'install')}${row('news', 'What’s new', 'news', APP.version)}${row('star', 'Credits', 'credits')}</div>`),
+  more: () => open('More', `<div class="menu">${row('cards', 'New game', 'newgame')}${lines().length ? row('speak', 'Read back my bingo', 'readback') : ''}${row('gear', 'Settings', 'settings', THEMES[S.look])}${row('share', 'Share this app', 'share')}${row('talk', 'Feedback and rating', 'feedback')}${row('phone', 'Put it on your phone', 'install')}${row('news', 'What’s new', 'news', APP.version)}${row('star', 'Credits', 'credits')}</div>`),
   settings: () => {
     open('Settings', `<form id="set"><details name="s" open><summary>Colors</summary><div class="looks">${Object.entries(THEMES).map(([k, t]) => `<label class="sw-${k}"><input type="radio" name="look" value="${k}" ${k === S.look ? 'checked' : ''}><i aria-hidden="true"></i><span>${t}</span></label>`).join('')}</div>${seg('mode', MODES, S.mode)}</details>
       <details name="s"><summary>Text</summary>${seg('text', TEXTS, S.text)}<label class="check"><input type="checkbox" name="contrast" ${S.contrast ? 'checked' : ''}>High contrast</label></details>
-      <details name="s"><summary>Sound</summary><label class="check"><input type="checkbox" name="sound" ${S.sound ? 'checked' : ''}>Play sounds</label>${speech ? `<label class="check"><input type="checkbox" name="sayWords" ${S.sayWords ? 'checked' : ''}>Say each word as it’s called</label><p class="soft small">Uses your phone’s own voice and speed.</p>` : ''}</details>
       <details name="s"><summary>Calling</summary><label class="check"><input type="checkbox" name="autoMark" ${S.autoMark ? 'checked' : ''}>Mark my card when I call a word</label><p class="soft small">For the caller’s own card. Other players mark theirs on their own phones.</p></details>
       <details name="s"><summary>Backup</summary><p>Saves your game and settings to a small file, so you can bring them back or move to a new phone.</p><button class="btn" type="button" data-do="backup">Save a backup</button><label class="btn file">Bring back a backup<input type="file" accept=".json,application/json"></label></details></form>`, 'Done');
     const f = $('#set'); f.onsubmit = e => e.preventDefault();
     f.onchange = async e => {
       const t = e.target; if (t.type === 'file') { try { const o = JSON.parse(await t.files[0].text()); if (o.app !== APP.id) throw 0; S = clean(o.game); save(); dress(); draw(); close(); toast('Your backup is back.'); } catch { toast('That isn’t a Post 10 Bingo backup.'); } return; }
-      S[t.name] = t.type === 'checkbox' ? t.checked : t.value; save(); dress(); draw(); if (t.name === 'sayWords' && t.checked) speak('Culvert');
+      S[t.name] = t.type === 'checkbox' ? t.checked : t.value; save(); dress(); draw();
     };
   },
   backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: APP.id, version: APP.version, game: S })], { type: 'application/json' })); a.download = 'post-10-bingo-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast('Backup saved to your downloads.'); },
@@ -93,21 +130,86 @@ Object.assign(ACTIONS, {
   tour: () => tour(0), tourgo: b => tour(+b.dataset.n)
 });
 let asked = null; function ask(title, text, yes, fn) { asked = fn; open(title, `<p>${text}</p><button class="btn main" type="button" data-do="yes">${yes}</button>`, 'Cancel'); }
-function bingo(n) {
-  tone([[523, .14], [659, .14], [784, .14], [1047, .5, 'sawtooth', .1]]); say('Bingo!');
-  open('BINGO!', `<div class="party" aria-hidden="true"></div><p class="center">${n === 1 ? 'You got a line.' : `That’s ${n} lines.`} ${S.wins > 1 ? `You’ve made ${S.wins} in all.` : ''}</p><button class="btn main" type="button" data-do="newgame">New game</button><button class="btn" type="button" data-do="brag">Share my bingo</button>`, 'Keep playing');
-  const p = $('.party'); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) for (let i = 0; i < 36; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.animationDelay = Math.random() * .7 + 's'; d.className = 'c' + i % 4; p.append(d); }
+
+/* ---------- Bingo: a huzzah, the line flashes, and the line can be read back ---------- */
+const FANFARE = [[523, .14], [659, .14], [784, .14], [1047, .5, 'sawtooth', .1]];
+function made(was) { // true when this move finished a line
+  const old = new Set(was.map(String)), now = lines().filter(l => !old.has(String(l))); if (!now.length) return false;
+  win = { lines: now.length, squares: [...new Set(now.flat())] }; S.wins++; save(); return true;
 }
+function bingo(first = '') {
+  close(); page = 'card'; draw('h1'); tone(FANFARE, S.huzzah); const out = `${S.voice ? first : ''} ${S.huzzah ? 'Huzzah! Bingo!' : ''}`.trim(); if (out) speak(out); say('Huzzah! Bingo!'); navigator.vibrate?.([80, 60, 80, 60, 200]);
+  if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const p = document.createElement('div'); p.className = 'party'; p.setAttribute('aria-hidden', 'true'); $('main').append(p); setTimeout(() => p.remove(), 3500);
+  for (let i = 0; i < 36; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.animationDelay = Math.random() * .7 + 's'; d.className = 'c' + i % 4; p.append(d); }
+}
+// The caller's phone knows what was called, so it checks each word. A player's phone reads them out for the caller to check.
+function readback() {
+  const squares = win?.squares || [...new Set(lines().flat())].sort((a, b) => a - b), list = squares.filter(i => i !== 12).map(i => S.card[i]), mine = calling(), missing = list.filter(w => !S.called.includes(w));
+  const note = !mine ? 'Caller: check that each word is crossed off your list.' : missing.length ? `Not called yet: ${missing.join(', ')}. Unmark ${missing.length > 1 ? 'those squares' : 'that square'} and keep playing.` : 'Every word was called. It’s a bingo!';
+  open('Read back', `<ul class="back">${list.map(w => { const n = S.called.indexOf(w) + 1; return `<li><b>${esc(w)}</b>${mine ? `<span class="${n ? 'yes' : 'no'}">${n ? `Called, number ${n}` : 'Not called'}</span>` : ''}</li>`; }).join('')}</ul><p id="verdict">${esc(note)}</p>${speech ? btn('readback', 'Read again', true) : ''}`);
+  if (!speech) return; const run = reading, items = [...document.querySelectorAll('.back li')]; let k = 0;
+  const next = () => {
+    if (run !== reading) return; items[k - 1]?.classList.remove('now-reading'); if (k > items.length) return; const li = items[k], text = li ? list[k] + (mine && missing.includes(list[k]) ? ', not called' : '') : mine ? note : 'Those are the words.'; k++;
+    li?.classList.add('now-reading'); li?.scrollIntoView({ block: 'nearest' }); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.onend = () => setTimeout(next, mine ? 250 : 900); u.onerror = () => { if (run === reading) hush(); }; speech.speak(u);
+  }; next();
+}
+
+/* ---------- Listening: hears "Next word: culvert" and blinks that square ---------- */
+const plain = t => ` ${t.toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').trim()} `;
+const ALIKE = { Acorns: ['acorn', 'a corn', 'a corns'], Beach: ['beech'], Brick: ['bricks'], 'Catch basin': ['catch basins', 'catch bason', 'catch base in'], Clog: ['clogs', 'clogged'], Culvert: ['culverts', 'colbert', 'calvert', 'covert', 'culvers'], Curb: ['kerb'], Current: ['currant'], Dam: ['damn', 'damned'], Debris: ['debre', 'the breeze', 'de brie'], Deer: ['dear'], Duck: ['ducks', 'duct'], Fish: ['fishes'], Grate: ['great'], 'Hard hat': ['hardhat'], Heron: ['herron', 'herring'], Ice: ['eyes'], Inlet: ['in let'], Leaves: ['leaf', 'leave'], Maine: ['main', 'mane'], Manhole: ['man hole'], Moss: ['mosque'], Mosquito: ['mosquitoes', 'mosquitos'], Muskrat: ['musk rat'], Neighbor: ['neighbour'], 'Parking lot': ['parking lots'], 'Pine needles': ['pine needle'], Pitchfork: ['pitch fork'], Pond: ['ponds', 'pawned'], Rake: ['rakes', 'break', 'brake'], Road: ['rode', 'rowed'], Rocks: ['rock'], Roots: ['root', 'routes', 'route'], Sinkhole: ['sink hole'], Spillway: ['spill way'], Sticks: ['stick', 'styx'], Tide: ['tied'], 'Time-lapse': ['timelapse'], Tire: ['tires', 'tyre'], Trees: ['tree'], Trestle: ['tressel', 'trestles', 'wrestle'], Umbrella: ['umbrellas'], Waders: ['waiters', 'wader', 'weighters'], Waterfall: ['water fall'], Whirlpool: ['world pool', 'whirl pool'], Wildlife: ['wild life'] };
+const SAID = WORDS.flatMap(w => [plain(w), plain(w + 's'), ...(ALIKE[w] || []).map(plain)].map((p, i) => [p, w, i])).sort((a, b) => b[0].length - a[0].length);
+const CUE = / next (?:words?|ward|work|world|were|word is) /g;
+function pick(tail) { // the bingo word that comes first; the longest wins a tie
+  let best = null; for (const [p, w, i] of SAID) { const at = tail.indexOf(p); if (at >= 0 && (!best || at < best.at)) best = { w, at }; } return best?.w || '';
+}
+const ear = {
+  Rec: self.SpeechRecognition || self.webkitSpeechRecognition, on: false, rec: null, armed: 0, last: '', lastAt: 0, quick: 0, timers: [], lock: null,
+  get can() { return !!this.Rec; },
+  // Everything a phone hears goes through here. Only a bingo word right after "next word" counts.
+  take(texts) {
+    for (const t of texts) {
+      const p = plain(t), cues = [...p.matchAll(CUE)], cue = cues.at(-1), tail = cue ? p.slice(cue.index + cue[0].length - 1) : Date.now() < this.armed ? p : ''; if (!tail) continue;
+      const w = pick(tail.split(' ').slice(0, 9).join(' ') + ' '); if (w) { this.armed = 0; return this.got(w); } if (cue) this.armed = Date.now() + 5000;
+    }
+  },
+  got(w) { if (w === this.last && Date.now() - this.lastAt < 9000) return; this.last = w; this.lastAt = Date.now(); heard = w; blink(w); },
+  start() { if (this.on || !this.can) return; this.on = true; this.quick = 0; this.last = ''; this.run(); this.awake(); this.timers = [setInterval(() => { if (speech?.speaking) this.rec?.abort(); }, 400)]; showNow(); say('Listening for called words.'); },
+  stop(why) { if (!this.on) return; this.on = false; this.timers.forEach(clearInterval); const r = this.rec; this.rec = null; try { r?.abort(); } catch { /* already off */ } this.lock?.release().catch(() => {}); this.lock = null; const box = $('#snd [name=ear]'); if (box) box.checked = false; showNow(); if (why) toast(why); },
+  async awake() { try { const l = await navigator.wakeLock?.request('screen'); if (this.on) this.lock = l; else l?.release(); } catch { /* the screen may dim */ } },
+  run() {
+    if (!this.on || this.rec || document.hidden) return; if (speech?.speaking) { setTimeout(() => this.run(), 500); return; }
+    const r = this.rec = new this.Rec(), began = Date.now(); let settle = 0, dog = 0, wait = 250; const alive = () => { clearTimeout(dog); dog = setTimeout(() => { try { r.abort(); } catch { /* gone */ } if (this.rec === r) { this.rec = null; this.run(); } }, 45000); };
+    r.lang = 'en-US'; r.continuous = true; r.interimResults = true; r.maxAlternatives = 3; alive();
+    r.onresult = e => {
+      if (this.rec !== r) return; alive(); this.quick = 0; clearTimeout(settle); const res = e.results[e.results.length - 1], texts = [...res].map(a => a.transcript);
+      if (res.isFinal) this.take(texts); else settle = setTimeout(() => this.take(texts), 700); // don't wait for a slow final answer
+    };
+    r.onerror = e => { if (this.rec !== r) return; if (e.error === 'not-allowed' || e.error === 'service-not-allowed') this.stop('Listening is blocked. Allow the microphone for this app in your phone’s settings.'); else if (e.error === 'audio-capture') this.stop('No microphone was found.'); else if (e.error === 'network') wait = 4000; };
+    r.onend = () => { clearTimeout(dog); if (this.rec !== r) return; this.rec = null; if (!speech?.speaking && Date.now() - began < 700 && ++this.quick > 5) { this.stop('Listening isn’t working here. If this is the installed app, try it in your browser.'); return; } setTimeout(() => this.run(), wait); };
+    try { r.start(); } catch { this.rec = null; this.stop('This phone couldn’t start listening.'); }
+  }
+};
+document.addEventListener('visibilitychange', () => { if (!ear.on) return; if (document.hidden) { const r = ear.rec; ear.rec = null; try { r?.abort(); } catch { /* already off */ } } else { ear.run(); ear.awake(); } });
+function earAsk() {
+  open('Let this phone listen?', `<p>While the game is open, it uses your microphone to catch the words the caller’s phone says. Words on your card blink, and you tap to mark them. The caller’s megaphone has to be on.</p><p>Your phone turns the sound into words, and may send it to Google or Apple to do that. This game doesn’t record or keep it.</p><p class="soft">This is new, so it can miss a word. It stops when you close the game.</p>${btn('earyes', 'Start listening', true)}`, 'Not now');
+  onClose = () => draw('[data-do=audio]');
+}
+const showNow = () => { const n = $('.now'); if (n) n.innerHTML = nowBox(); const b = $('.top [data-do=ear]'); if (b) { const had = b === document.activeElement; b.outerHTML = roleBtn(); if (had) $('.top [data-do=ear]').focus({ preventScroll: true }); } };
+function blink(w) { showNow(); document.querySelectorAll('.look,.blink').forEach(x => x.classList.remove('look', 'blink')); const i = S.card.indexOf(w), q = i >= 0 && $(`[data-i="${i}"]`); if (!q) return; void q.offsetWidth; q.classList.add('blink'); if (!S.marks[i]) q.classList.add('look'); }
+self.onHush = b => { if (b.closest('.top')) { const had = b === document.activeElement; $('.top').outerHTML = topBar(); if (had) $('[data-do=audio]').focus({ preventScroll: true }); } };
+
 const TOPICS = [
-  ['How to play', ['Watch a post 10 video and listen for the words on your card. When you hear or see one, tap its square.', 'Mark five in a row, across, down or corner to corner, and you have bingo. The middle square is free.', 'Tap a marked square again to unmark it.']],
-  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>.', 'Everyone else plays on their own phone. Each phone makes its own card.', 'If a called word is on the caller’s own card, it’s marked by itself. You can turn that off in Settings, under Calling.', 'Called the wrong thing? <b>Undo</b> puts the last word back and takes off its automatic mark.']],
-  ['The word list', ['<b>All words</b> is in alphabetical order. Called words are crossed off, with a small number for when they were called.', '<b>In order</b> shows only the called words, first to last, so you can check a winning card.', 'Search finds any word.']],
+  ['How to play', ['Watch a post 10 video and listen for the words on your card. When you hear or see one, tap its square.', 'Mark five in a row, across, down or corner to corner, and you have bingo. The middle square is free.', 'When you get a bingo, the line flashes. Tap <b>Read back the line</b> so the caller can check it. It’s also under More until you start a new game.', 'Tap a marked square again to unmark it.']],
+  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>. To have your phone say each word, tap the megaphone at the top. It starts off.', 'After the first word, <b>Call next word</b> is on your card too, with the word just called at the top. <b>New game</b> moves to More.', 'Everyone else plays on their own phone. Each phone makes its own card.', 'If a called word is on the caller’s own card, it’s marked by itself. You can turn that off in Settings, under Calling.', 'Called the wrong thing? <b>Undo</b> puts the last word back and takes off its automatic mark.']],
+  ['The word list', ['<b>All words</b> is in alphabetical order. Called words are crossed off, with a small number for when they were called.', '<b>In order</b> shows only the called words, first to last, so you can check a winning card.', 'If the caller gets a bingo, Read back says whether each word was called.', 'Search finds any word.']],
   ['Colors, text and contrast', ['Open <b>More</b>, then <b>Settings</b>. There are six themes, light and dark, four text sizes and high contrast.', 'On the card, words are as large as the squares allow.']],
-  ['Sound and reading aloud', ['The music note turns sounds on or off. They start off.', 'In Settings, under Sound, your phone can say each word it calls.', 'The speaker button reads a screen aloud in your phone’s own voice. Tap it again to stop. To change the voice or speed, use your phone’s text-to-speech settings.']],
-  ['Saving and privacy', ['Your card and settings stay on this phone. There are no accounts, ads or tracking.', 'If you send feedback, it includes your stars, your comment and the app’s version, but not your name or email.', 'Clearing your browser’s data erases your game. Save a backup in Settings if you want to keep it.']],
+  ['Sound and reading aloud', ['The speaker at the top has every sound choice: sound effects, the huzzah, saying called words, listening, and reading the screen aloud.', 'Beside it is a quick switch. The caller has a megaphone, for saying called words. Players have an ear, for listening. A line through it means it’s off, and both start off.', 'While your phone is reading, the speaker turns into a stop button.', 'To change the voice or speed, use your phone’s text-to-speech settings.']],
+  ['Listening for words', ['Players can have their phones listen. Tap the ear at the top. The caller taps the megaphone on their phone, so there’s something to hear. When the caller’s phone says a word on your card, it blinks. Tap it to mark it.', 'It waits for “next word”, which the caller’s phone says before each word. If a person is calling, have them say it too.', 'Keep the game open and near the caller. It usually needs a signal, and some phones chime when listening starts.', 'It’s a beta, so it can miss a word. If it won’t start in the installed app, open the game in Chrome or Safari.']],
+  ['Saving and privacy', ['Your card and settings stay on this phone. There are no accounts, ads or tracking.', 'Listening is off until you turn it on, and stops when you close the game. Your phone may send the sound to Google or Apple to turn it into words. This game doesn’t record or keep it.', 'If you send feedback, it includes your stars, your comment and the app’s version, but not your name or email.', 'Clearing your browser’s data erases your game. Save a backup in Settings if you want to keep it.']],
   ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there’s an update, a message says which version you have, which one is ready and the main change. It installs when you tap <b>Update now</b>.']]
 ];
-const STEPS = [['Listen for the words', 'Put on a post 10 video. When you hear or see a word on your card, tap its square.'], ['Five in a row wins', 'Across, down or corner to corner. The middle square is free.'], ['Or be the caller', 'Swipe left on your card to reach the caller. Called words are crossed off, and you can see them in order.'], ['Make it yours', 'More has themes, text sizes and sounds. The question mark at the top has help any time.']];
+const STEPS = [['Listen for the words', 'Put on a post 10 video. When you hear or see a word on your card, tap its square.'], ['Five in a row wins', 'Across, down or corner to corner. The middle square is free. Your phone can read the line back so the caller can check it.'], ['Or be the caller', 'Swipe left on your card to reach the caller. Called words are crossed off. Tap the megaphone at the top to have your phone say them.'], ['Let your phone listen', 'Playing along with a caller? Tap the ear at the top to have called words blink on your card.'], ['Make it yours', 'More has themes and text sizes. The question mark at the top has help any time.']];
 function tour(n) {
   if (n >= STEPS.length) { close(); return; }
   open(STEPS[n][0], `<p class="soft small">${n + 1} of ${STEPS.length}</p><p>${STEPS[n][1]}</p><div class="row"><button class="btn main" type="button" data-do="tourgo" data-n="${n + 1}">${n === STEPS.length - 1 ? 'Play' : 'Next'}</button>${n ? `<button class="btn" type="button" data-do="tourgo" data-n="${n - 1}">Back</button>` : ''}</div>`, n === STEPS.length - 1 ? 'Close' : 'Skip');

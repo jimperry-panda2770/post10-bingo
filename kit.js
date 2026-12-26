@@ -4,6 +4,8 @@ const $ = (s, el = document) => el.querySelector(s), esc = s => String(s ?? '').
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(APP.id + '.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(APP.id + '.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 const ICONS = {
+  horn: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100', ear: 'M6 9.500a6 6 0 0 1 12 0c0 3-1.800 4-3 5.500s-.8 2.500-1.700 4a3 3 0 0 1-5.300-.8M9.300 10a2.800 2.800 0 0 1 5.500 0c0 1.700-2.300 2-2.300 4',
+  cards: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16',
   note: 'M9 18a3 3 0 1 1-6 0a3 3 0 0 1 6 0zm0 0V5l11-2v12m0 0a3 3 0 1 1-6 0a3 3 0 0 1 6 0z', off: 'M3 3l18 18', talk: 'M4 5h16v11H11l-5 4v-4H4z', help: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM9.5 9.5a2.6 2.6 0 1 1 3.7 2.5c-.8.4-1.2.9-1.2 1.7M12 16.8v.1',
   more: 'M5 12h.1M12 12h.1M19 12h.1', gear: 'M12 15.5a3.5 3.5 0 1 0 0-7a3.5 3.5 0 0 0 0 7zM12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7', share: 'M12 15V3m0 0L8 7m4-4l4 4M6 11H5v10h14V11h-1',
   phone: 'M7 2.5h10v19H7zM11 18.5h2', star: 'M12 3l2.7 5.8 6.3.8-4.6 4.4 1.2 6.3L12 17.2 6.4 20.3l1.2-6.3L3 9.6l6.3-.8z', speak: 'M4 9.5v5h3.5L12 18.5v-13L7.500 9.5zM15.5 9a4 4 0 0 1 0 6M18 6.500a7.500 7.500 0 0 1 0 11', news: 'M5 4h14v16H5zM8.500 8.500h7M8.500 12h7M8.500 15.500h4', stop: 'M7 7h10v10H7z'
@@ -28,7 +30,7 @@ ACTIONS.close = close;
 
 /* ---------- Read aloud, with the phone's own voices ---------- */
 const speech = window.speechSynthesis; let reading = 0;
-function hush() { reading++; try { speech?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('[data-do=read].on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('speak'); b.setAttribute('aria-label', b.dataset.label || 'Read this aloud'); } }
+function hush() { reading++; try { speech?.cancel(); } catch { /* nothing to stop */ } document.querySelectorAll('.now-reading').forEach(x => x.classList.remove('now-reading')); const b = $('[data-do=read].on'); if (b) { b.classList.remove('on'); b.innerHTML = icon('speak'); b.setAttribute('aria-label', b.dataset.label || 'Read this aloud'); self.onHush?.(b); } }
 function speak(text) { if (!speech) return; try { speech.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; speech.speak(u); } catch { /* no voice here */ } }
 ACTIONS.read = b => {
   if (b.classList.contains('on')) return hush();

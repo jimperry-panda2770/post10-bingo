@@ -4,7 +4,7 @@ Bingo for watching drains get unclogged. Listen for the words, mark your card, a
 
 **Play:** https://jimperry-panda2770.github.io/post10-bingo/
 
-It installs to the home screen and works offline. There are no accounts, ads or tracking. The card and settings stay on the player's own device.
+It installs to the home screen and works offline. There are no accounts, ads or tracking. The card and settings stay on the player's own device. Players can choose to have their phone listen for called words. That uses the browser's own speech recognition, which may send sound to Google or Apple. The game doesn't record or keep it.
 
 ## Publishing an update
 
