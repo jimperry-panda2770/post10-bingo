@@ -4,6 +4,7 @@ const $ = (s, el = document) => el.querySelector(s), esc = s => String(s ?? '').
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(APP.id + '.' + k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(APP.id + '.' + k, JSON.stringify(v)); return true; } catch { return false; } } };
 const newId = () => (crypto.randomUUID ? crypto.randomUUID() : Array.from(crypto.getRandomValues(new Uint8Array(16)), b => b.toString(16).padStart(2, '0')).join(''));
 const ICONS = {
+  person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6',
   play: 'M3.500 5h17v14h-17zM10 9v6l5-3z',
   horn: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100', ear: 'M6 9.500a6 6 0 0 1 12 0c0 3-1.800 4-3 5.500s-.8 2.500-1.700 4a3 3 0 0 1-5.300-.8M9.300 10a2.800 2.800 0 0 1 5.500 0c0 1.700-2.300 2-2.300 4',
   cards: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16',
@@ -77,9 +78,9 @@ const sendBox = () => sending ||= (async () => {
 addEventListener('online', () => sendBox());
 
 /* ---------- Share and install ---------- */
-async function shareText(text) {
-  if (navigator.share) { try { await navigator.share({ title: APP.name, text, url: APP.url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
-  try { await navigator.clipboard.writeText(text + ' ' + APP.url); toast('Copied. Paste it into a message.'); } catch { toast(APP.url); }
+async function shareText(text, url = APP.url) {
+  if (navigator.share) { try { await navigator.share({ title: APP.name, text, url }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text + ' ' + url); toast('Copied. Paste it into a message.'); } catch { toast(url); }
 }
 ACTIONS.share = () => open('Share this app', `<img class="qr" src="qr.svg" alt="QR code that opens ${APP.name}" width="230" height="230"><p class="center">Someone nearby can point their camera at this.</p><button class="btn main" type="button" data-do="sharelink">Send the link</button>`);
 ACTIONS.sharelink = () => shareText(APP.invite || `Try ${APP.name}.`);

@@ -1,29 +1,29 @@
 // Post 10 Bingo. Two screens: your card, and the caller's word list.
 APP.invite = 'Try Post 10 Bingo, a game for watching drains get unclogged.';
-APP.thanks = 'With thanks to post 10, whose YouTube videos inspired this game. It’s fan-made, and post 10 isn’t connected with it.';
+APP.thanks = 'With thanks to post 10, whose YouTube videos inspired this game. It’s fan-made, and post 10 isn’t connected with it. Room QR codes are drawn with QR Code Generator by Kazuhiko Arase.';
 const THEMES = { classic: 'Classic', pond: 'Pond', autumn: 'Autumn', storm: 'Storm', snow: 'Snow', fantastic: 'Fantastic' };
 const ROLES = ['caller', 'player', 'video'], FREE = 'FREE SPACE', app = $('#app');
-const LINES = [0, 1, 2, 3, 4].flatMap(n => [[0, 1, 2, 3, 4].map(x => n * 5 + x), [0, 1, 2, 3, 4].map(r => r * 5 + n)]).concat([[0, 6, 12, 18, 24], [4, 8, 12, 16, 20]]);
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const blank = () => Array.from({ length: 25 }, (_, i) => i === 12);
 const newCard = () => { const c = shuffle(WORDS).slice(0, 24); c.splice(12, 0, FREE); return c; };
-const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, voice: false, huzzah: true, earOk: false, autoMark: true, auto: [], role: '', toured: false });
+const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, voice: false, huzzah: true, earOk: false, autoMark: true, auto: [], role: '', type: 'line', name: '', asked: false, room: null, toured: false });
 let S = load(), page = 'card', find = '', win = null, heard = '', talk = null; // talk: the word being said right now. win: the line just made. heard: the last word a listening phone picked up
 
 function clean(o) { // keeps only what this version understands
   const d = FRESH(), ok = o && Array.isArray(o.card) && o.card.length === 25 && Array.isArray(o.marks) && o.marks.length === 25; if (!ok) return o && typeof o === 'object' ? { ...d, ...looks(o, d) } : d;
   const card = o.card.map(String), marks = o.marks.map(Boolean), spare = shuffle(WORDS.filter(w => !card.includes(w))), used = new Set();
   card.forEach((w, i) => { if (i !== 12 && (!WORDS.includes(w) || used.has(w))) { card[i] = spare.pop(); marks[i] = false; } used.add(card[i]); }); card[12] = FREE; marks[12] = true;
-  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, role: ROLES.includes(o.role) ? o.role : '', toured: !!o.toured };
+  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, role: ROLES.includes(o.role) ? o.role : '', type: TYPES[o.type] ? o.type : 'line', room: o.room && typeof o.room.code === 'string' && Array.isArray(o.room.called) && Array.isArray(o.room.players) ? { ...o.room, wins: o.room.wins || [] } : null, toured: !!o.toured };
 }
-function looks(o, d) { return { look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, voice: !!(o.voice ?? o.sayWords), huzzah: o.huzzah !== false, earOk: !!o.earOk, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
+function looks(o, d) { return { name: String(o.name || '').slice(0, 20), asked: !!o.asked, look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, voice: !!(o.voice ?? o.sayWords), huzzah: o.huzzah !== false, earOk: !!o.earOk, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
 function load() {
   const o = store.get('game'); if (o) return clean(o);
   try { const p = JSON.parse(localStorage.getItem('p10')); if (p?.cells?.length === 25) return clean({ card: p.cells.map(c => c[0]), marks: p.cells.map(c => c[1]), called: p.called }); } catch { /* no older game */ }
   return FRESH();
 }
 const save = () => store.set('game', S);
-const lines = () => LINES.filter(l => l.every(i => S.marks[i])), dress = () => { const r = document.documentElement.dataset; r.look = S.look; r.mode = S.mode; r.text = S.text; r.contrast = S.contrast ? 'high' : ''; };
+const full = () => TYPES[S.type].all.filter(l => l.every(i => S.marks[i])), lines = () => full().filter(l => !S.room || l.every(i => i === 12 || known().includes(S.card[i]))), // in a room, only called words count
+  dress = () => { const r = document.documentElement.dataset; r.look = S.look; r.mode = S.mode; r.text = S.text; r.contrast = S.contrast ? 'high' : ''; };
 
 /* ---------- Sounds, made on the phone ---------- */
 let ac = null; function tone(list, always) { if (!S.sound && !always) return; try { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); let t = ac.currentTime + .02; for (const [f, d, type = 'triangle', v = .16] of list) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d); t += d * .72; } } catch { /* no sound here */ } }
@@ -31,41 +31,41 @@ let ac = null; function tone(list, always) { if (!S.sound && !always) return; tr
 /* ---------- Drawing ---------- */
 const quiet = () => !S.sound && !S.huzzah;
 // A phone is either calling or playing, so one spot at the top holds the switch it needs: a megaphone for the caller, an ear for a player.
-const roleBtn = () => page === 'card' && S.role === 'video' && !calling() ? '' : page === 'caller' || calling() ? (speech ? `<button class="round${S.voice ? ' lit' : ''}" type="button" data-do="voice" aria-pressed="${S.voice}" aria-label="Say called words">${icon('horn', !S.voice)}</button>` : '') : `<button class="round${ear.on ? ' lit' : ''}" type="button" data-do="ear" aria-pressed="${ear.on}" aria-label="Listen for called words">${icon('ear', !ear.on)}</button>`;
-const topBar = () => `<header class="top"><b>Post 10 Bingo</b><span>${roleBtn()}<button class="round" type="button" data-do="audio" aria-haspopup="dialog" aria-label="Sound and listening">${icon('speak', quiet())}</button><button class="round" type="button" data-do="feedback" aria-label="Feedback">${icon('talk')}</button><button class="round" type="button" data-do="help" aria-label="Help">${icon('help')}</button></span></header>`;
+const roleBtn = () => page === 'card' && S.role === 'video' && !calling() ? '' : page === 'caller' || calling() || joined() ? (speech ? `<button class="round${S.voice ? ' lit' : ''}" type="button" data-do="voice" aria-pressed="${S.voice}" aria-label="Say called words">${icon('horn', !S.voice)}</button>` : '') : `<button class="round${ear.on ? ' lit' : ''}" type="button" data-do="ear" aria-pressed="${ear.on}" aria-label="Listen for called words">${icon('ear', !ear.on)}</button>`;
+const topBar = () => `<header class="top">${title()}<span>${roleBtn()}<button class="round" type="button" data-do="audio" aria-haspopup="dialog" aria-label="Sound and listening">${icon('speak', quiet())}</button><button class="round" type="button" data-do="feedback" aria-label="Feedback">${icon('talk')}</button><button class="round" type="button" data-do="help" aria-label="Help">${icon('help')}</button></span></header>`;
 const TAB = { card: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', caller: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100' };
-const nav = () => `<nav aria-label="Main menu">${[['card', 'Card'], ['caller', 'Caller']].map(([k, t]) => `<button type="button" data-do="go" data-to="${k}" ${page === k ? 'aria-current="page"' : ''}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB[k]}"/></svg>${t}</button>`).join('')}<button type="button" data-do="more" aria-haspopup="dialog">${icon('more')}More</button></nav>`;
-function tally() { const n = S.marks.filter(Boolean).length - 1, l = lines().length; return l ? `${l} ${l === 1 ? 'line' : 'lines'}. ${n} of 24 marked` : `${n} of 24 marked`; }
+const nav = () => `<nav aria-label="Main menu">${[['card', 'Card'], ['caller', joined() ? 'Called' : 'Caller']].map(([k, t]) => `<button type="button" data-do="go" data-to="${k}" ${page === k ? 'aria-current="page"' : ''}><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="${TAB[k]}"/></svg>${t}</button>`).join('')}<button type="button" data-do="more" aria-haspopup="dialog">${icon('more')}More</button></nav>`;
+function tally() { if (S.type !== 'line') { const t = TYPES[S.type], best = Math.max(...t.all.map(l => l.filter(i => S.marks[i]).length)); return `${t.name}: ${best} of ${t.all[0].length}`; } const n = S.marks.filter(Boolean).length - 1, l = lines().length; return l ? `${l} ${l === 1 ? 'line' : 'lines'}. ${n} of 24 marked` : `${n} of 24 marked`; }
 const calling = () => S.role === 'caller' || S.called.length > 0, allCalled = () => S.called.length === WORDS.length;
 const btn = (act, text, lit) => `<button class="btn${lit ? ' main' : ''}" type="button" data-do="${act}">${text}</button>`;
 function nowBox() { // the word to look for, beside "Your card"
-  const w = calling() ? S.called.at(-1) : heard; if (!w) return ear.on ? `<small>Listening…</small>` : '';
-  return `<small>${calling() ? 'Now' : 'Heard'}${S.card.includes(w) ? '' : ', not on your card'}</small><b>${esc(w)}</b>`;
+  const w = calling() || joined() ? known().at(-1) : heard; if (!w) return ear.on ? `<small>Listening…</small>` : '';
+  return `<small>${calling() || joined() ? 'Now' : 'Heard'}${S.card.includes(w) ? '' : ', not on your card'}</small><b>${esc(w)}</b>`;
 }
 const callBtn = () => talk ? `<button class="btn main" type="button" data-do="call" aria-disabled="true">Saying the word…</button>` : btn('call', 'Call next word', true);
 function cardActs() {
-  if (win) return `<div class="acts">${btn('readback', win.lines > 1 ? 'Read back the lines' : 'Read back the line', true)}</div><div class="acts">${btn('keep', 'Keep playing')}${btn('newgame', 'New game')}${btn('brag', 'Share')}</div>`;
+  if (win) return `<div class="acts">${btn('readback', S.type !== 'line' ? 'Read back the words' : win.lines > 1 ? 'Read back the lines' : 'Read back the line', true)}</div><div class="acts">${btn('keep', 'Keep playing')}${btn('newgame', 'New game')}${btn('brag', 'Share')}</div>`;
   const started = S.marks.filter(Boolean).length > 1;
-  return `<div class="acts">${calling() && !allCalled() ? callBtn() : btn('newgame', 'New game', !started || allCalled())}${btn('clear', 'Clear marks')}</div>`;
+  return `<div class="acts">${calling() && !allCalled() ? callBtn() : btn('newgame', 'New game', (!started && !joined()) || allCalled())}${btn('clear', 'Clear marks')}</div>`;
 }
 function draw(focus) {
   if (!talk) hush(); // marking a square doesn't cut off the word being said
-  const last = S.called.at(-1), won = new Set(lines().flat()), fresh = new Set(win?.squares);
-  const cls = i => (won.has(i) ? ' won' : '') + (fresh.has(i) ? ' flash' : '') + (!calling() && heard && S.card[i] === heard && !S.marks[i] ? ' look' : '');
+  const last = known().at(-1), aim = aims(S.type), won = new Set(lines().flat()), fresh = new Set(win?.squares);
+  const cls = i => (aim.has(i) ? ' aim' : '') + (won.has(i) ? ' won' : '') + (fresh.has(i) ? ' flash' : '') + (!calling() && heard && S.card[i] === heard && !S.marks[i] ? ' look' : '');
   app.innerHTML = topBar() + (page === 'card' ? `<main class="card"><div class="head${win ? ' huzzah' : ''}"><div><h1 tabindex="-1">${win ? 'Huzzah! Bingo!' : 'Your card'}</h1><p id="status">${tally()}</p></div>${win ? '' : `<p class="now" aria-live="polite">${nowBox()}</p>`}</div>
-    <div class="board" role="group" aria-label="Bingo card, 5 rows of 5">${S.card.map((w, i) => i === 12 ? `<div class="sq free${cls(i)}" data-read="Free space"><span>FREE</span></div>` : `<button type="button" class="sq${cls(i)}" data-do="mark" data-i="${i}" aria-pressed="${S.marks[i]}" data-read="${esc(w)}${S.marks[i] ? ', marked' : ''}"><span>${esc(w)}</span></button>`).join('')}</div>
+    <div class="board" role="group" aria-label="Bingo card, 5 rows of 5. ${TYPES[S.type].how}">${S.card.map((w, i) => i === 12 ? `<div class="sq free${cls(i)}" data-read="Free space"><span>FREE</span></div>` : `<button type="button" class="sq${cls(i)}" data-do="mark" data-i="${i}" aria-pressed="${S.marks[i]}" data-read="${esc(w)}${aim.has(i) && S.type !== 'full' ? ', needed' : ''}${S.marks[i] ? ', marked' : ''}"><span>${esc(w)}</span></button>`).join('')}</div>
     ${cardActs()}</main>`
-    : `<main class="caller"><div class="head"><h1 tabindex="-1">Caller</h1><p>${S.called.length} of ${WORDS.length} called</p></div>
-    <div class="last"><p class="small">Last called</p><p class="big" aria-live="polite">${last ? esc(last) : 'Nothing yet'}</p><p class="small">${!last ? 'Tap the button to start' : !S.card.includes(last) ? 'Not on your card' : S.marks[S.card.indexOf(last)] ? 'On your card, and marked' : 'On your card'}</p></div>
-    <div class="acts">${allCalled() ? '<button class="btn" type="button" disabled>All words called</button>' : callBtn()}<button class="btn" type="button" data-do="undo" ${last ? '' : 'disabled'}>Undo</button></div>
+    : `<main class="caller"><div class="head"><h1 tabindex="-1">${joined() ? 'Called words' : 'Caller'}</h1><p>${known().length} of ${WORDS.length} called</p></div>
+    <div class="last"><p class="small">Last called</p><p class="big" aria-live="polite">${last ? esc(last) : 'Nothing yet'}</p><p class="small">${!last ? (joined() ? `Waiting for ${esc(S.room.caller)} to call` : 'Tap the button to start') : !S.card.includes(last) ? 'Not on your card' : S.marks[S.card.indexOf(last)] ? 'On your card, and marked' : 'On your card'}</p></div>
+    ${joined() ? '' : `<div class="acts">${allCalled() ? '<button class="btn" type="button" disabled>All words called</button>' : callBtn()}<button class="btn" type="button" data-do="undo" ${last ? '' : 'disabled'}>Undo</button></div>`}
     <div class="tools"><div class="seg" role="group" aria-label="Show words">${[['all', 'All words'], ['order', 'In order']].map(([v, t]) => `<button type="button" data-do="view" data-v="${v}" aria-pressed="${S.view === v}">${t}</button>`).join('')}</div><label><span class="sr">Search words</span><input id="find" type="search" placeholder="Search" value="${esc(find)}" autocomplete="off"></label></div>
     <div class="list" tabindex="0" role="region" aria-label="${S.view === 'all' ? 'All words' : 'Words in the order they were called'}">${wordList()}</div></main>`) + nav();
   if (page === 'card') fit(); else $('#find').oninput = e => { find = e.target.value; $('.list').innerHTML = wordList(); };
   if (focus) $(focus)?.focus({ preventScroll: true });
 }
 function wordList() {
-  const q = find.trim().toLowerCase(), hit = w => !q || w.toLowerCase().includes(q), at = new Map(S.called.map((w, i) => [w, i + 1]));
-  if (S.view === 'order') { const l = S.called.map((w, i) => [w, i + 1]).filter(x => hit(x[0])); return l.length ? `<ol class="order">${l.map(([w, n]) => `<li value="${n}">${esc(w)}</li>`).join('')}</ol>` : `<p class="soft">${q ? 'None of the called words match.' : 'Words show here in the order you call them.'}</p>`; }
+  const q = find.trim().toLowerCase(), hit = w => !q || w.toLowerCase().includes(q), at = new Map(known().map((w, i) => [w, i + 1]));
+  if (S.view === 'order') { const l = known().map((w, i) => [w, i + 1]).filter(x => hit(x[0])); return l.length ? `<ol class="order">${l.map(([w, n]) => `<li value="${n}">${esc(w)}</li>`).join('')}</ol>` : `<p class="soft">${q ? 'None of the called words match.' : 'Words show here in the order they’re called.'}</p>`; }
   const l = WORDS.filter(hit); return l.length ? `<ul class="words">${l.map(w => at.has(w) ? `<li class="done"><s>${esc(w)}</s><span class="sr">, called, number ${at.get(w)}</span><small aria-hidden="true">${at.get(w)}</small></li>` : `<li>${esc(w)}</li>`).join('')}</ul>` : '<p class="soft">No words match.</p>';
 }
 // One text size for every square: the largest that fits the longest word.
@@ -81,27 +81,22 @@ Object.assign(ACTIONS, {
   go: b => { if (page !== b.dataset.to) { page = b.dataset.to; draw('h1'); } },
   mark: b => {
     const i = +b.dataset.i, was = lines(); S.marks[i] = !S.marks[i]; S.auto = S.auto.filter(w => w !== S.card[i]); save(); navigator.vibrate?.(12);
-    if (made(was)) { const now = win; hush(); win = now; return bingo(); } win = null; draw(`[data-i="${i}"]`); tone(S.marks[i] ? [[520, .12]] : [[330, .12]]);
+    if (made(was)) { const now = win; hush(); win = now; return bingo(); } win = null; draw(`[data-i="${i}"]`); if (S.marks[i] && full().some(l => l.includes(i))) { const miss = full().find(l => l.includes(i)).filter(x => x !== 12 && !known().includes(S.card[x])); if (S.room && miss.length) toast(`Almost! Not called yet: ${miss.map(x => S.card[x]).join(', ')}.`); } tone(S.marks[i] ? [[520, .12]] : [[330, .12]]);
   },
   clear: () => ask('Clear your marks?', 'Your card keeps the same words.', 'Clear marks', () => { S.marks = blank(); S.auto = []; win = null; save(); draw('h1'); }),
-  newgame: () => open('New game', `<p>You get a new card, and the last game’s marks and called words are cleared.</p><h3>How are you playing?</h3><div class="menu">${[['horn', 'I’m the caller', 'My phone picks the words', 'caller'], ['ear', 'Someone else is calling', 'I’m joining with my own card', 'player'], ['play', 'With a post 10 video', 'No caller, I listen for the words', 'video']].map(([i, t, sub, r]) => `<button class="line" type="button" data-do="start" data-role="${r}">${icon(i)}<span>${t}<small>${sub}</small></span></button>`).join('')}</div>`, 'Cancel'),
-  start: b => {
-    if (b.dataset.role !== 'player') ear.stop(); S.role = b.dataset.role; S.card = newCard(); S.marks = blank(); S.auto = []; S.called = []; S.games++; win = null; heard = ''; save(); onClose = null; close(); page = 'card'; draw('h1'); say('New card ready');
-    toast(S.role === 'caller' ? (S.voice ? 'Tap Call next word to start.' : 'Tap the megaphone at the top to have words spoken.') : S.role === 'player' ? (ear.on ? 'Listening for called words.' : 'Tap the ear at the top to have your phone listen.') : 'Put on a video and listen for your words.');
-  },
   yes: () => { const f = asked; onClose = null; close(); f?.(); },
   call: () => {
-    if (talk) return; const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; if (ear.on) { ear.stop(); toast('This phone is the caller now, so it stopped listening.'); }
-    const w = left[Math.floor(Math.random() * left.length)], i = S.card.indexOf(w), was = lines(); S.role = 'caller'; S.called.push(w); heard = ''; if (S.autoMark && i >= 0 && !S.marks[i]) { S.marks[i] = true; S.auto.push(w); } save(); win = null; hush();
+    if (talk || joined()) return; const left = WORDS.filter(w => !S.called.includes(w)); if (!left.length) return; if (ear.on) { ear.stop(); toast('This phone is the caller now, so it stopped listening.'); }
+    const w = left[Math.floor(Math.random() * left.length)], i = S.card.indexOf(w), was = lines(); S.role = 'caller'; S.called.push(w); heard = ''; if (S.autoMark && i >= 0 && !S.marks[i]) { S.marks[i] = true; S.auto.push(w); } save(); win = null; hush(); callsChanged();
     const won = made(was) ? win : null; if (won && !(S.voice && speech)) return bingo();
     win = null; tone([[660, .12], [880, .16]]); if (S.voice && speech) sayWord(w, won); draw('[data-do=call]'); if (page === 'card') { if (allCalled()) $('h1').focus(); blink(w); } $(`.order li:last-child`)?.scrollIntoView({ block: 'nearest' });
   },
   keep: () => { win = null; draw(calling() && !allCalled() ? '[data-do=call]' : 'h1'); },
-  undo: () => { if (talk) talk.won = null; hush(); const w = S.called.pop(), i = S.card.indexOf(w); if (S.auto.includes(w)) { S.auto = S.auto.filter(x => x !== w); if (i >= 0) S.marks[i] = false; } win = null; save(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
+  undo: () => { if (talk) talk.won = null; hush(); const w = S.called.pop(), i = S.card.indexOf(w); if (S.auto.includes(w)) { S.auto = S.auto.filter(x => x !== w); if (i >= 0) S.marks[i] = false; } win = null; save(); callsChanged(); draw(S.called.length ? '[data-do=undo]' : '[data-do=call]'); toast(`${w} is back in the list.`); },
   view: b => { S.view = b.dataset.v; save(); draw(`[data-v=${S.view}]`); },
   audio: () => {
     const tick = (n, on, t, sub) => `<label class="check"><input type="checkbox" name="${n}" ${on ? 'checked' : ''}><span>${t}${sub ? `<small class="soft">${sub}</small>` : ''}</span></label>`;
-    open('Sound and listening', `<form id="snd">${tick('sound', S.sound, 'Sound effects')}${speech ? tick('huzzah', S.huzzah, 'Huzzah for a bingo') + tick('voice', S.voice, 'Say called words', 'For the caller. In your phone’s own voice.') : ''}
+    open('Sound and listening', `<form id="snd">${tick('sound', S.sound, 'Sound effects')}${speech ? tick('huzzah', S.huzzah, 'Huzzah for a bingo') + tick('voice', S.voice, 'Say called words', 'In your phone’s own voice.') : ''}
       ${tick('ear', ear.on, 'Listen for called words <span class="tag">Beta</span>', 'For players. When the caller’s phone says a word on your card, it blinks.')}</form>${speech ? btn('readscreen', page === 'card' ? 'Read my card aloud' : 'Read the caller screen aloud') : ''}`, 'Done');
     const f = $('#snd'); f.onsubmit = e => e.preventDefault(); onClose = () => { draw('[data-do=audio]'); };
     f.onchange = e => {
@@ -112,13 +107,13 @@ Object.assign(ACTIONS, {
   voice: () => { hush(); S.voice = !S.voice; save(); draw('[data-do=voice]'); if (S.voice) speak('Calling words out loud.'); toast(S.voice ? 'Called words are spoken.' : 'Called words are silent.'); },
   ear: () => {
     if (ear.on) { ear.stop('Listening is off.'); return; }
-    if (!ear.can) toast('This browser can’t listen for words. Try Chrome on Android or Safari on iPhone.'); else if (calling()) toast('This phone is the caller. Start a new game to listen instead.'); else if (S.earOk) { ear.start(); toast('Listening for called words.'); } else earAsk();
+    if (!ear.can) toast('This browser can’t listen for words. Try Chrome on Android or Safari on iPhone.'); else if (joined()) toast('Words come through the room, so there’s no need to listen.'); else if (calling()) toast('This phone is the caller. Start a new game to listen instead.'); else if (S.earOk) { ear.start(); toast('Listening for called words.'); } else earAsk();
   },
   earyes: () => { S.earOk = true; save(); ear.start(); close(); },
   readscreen: () => { try { speech.speak(new SpeechSynthesisUtterance('')); } catch { /* wakes the voice on iPhones */ } onClose = () => { draw(); const b = $('[data-do=audio]'); b.dataset.do = 'read'; ACTIONS.read(b); b.focus({ preventScroll: true }); }; close(); },
   readback,
-  brag: () => shareText('BINGO! I got a line in Post 10 Bingo.'),
-  more: () => open('More', `<div class="menu">${row('cards', 'New game', 'newgame')}${lines().length ? row('speak', 'Read back my bingo', 'readback') : ''}${row('gear', 'Settings', 'settings', THEMES[S.look])}${row('share', 'Share this app', 'share')}${row('talk', 'Feedback and rating', 'feedback')}${row('phone', 'Put it on your phone', 'install')}${row('news', 'What’s new', 'news', APP.version)}${row('star', 'Credits', 'credits')}</div>`),
+  brag: () => shareText(`BINGO! I got ${S.type === 'line' ? 'a line' : 'the ' + TYPES[S.type].name.toLowerCase()} in Post 10 Bingo.`),
+  more: () => open('More', `<div class="menu">${row('cards', 'New game', 'newgame')}${lines().length ? row('speak', 'Read back my bingo', 'readback') : ''}${row('person', 'Your name', 'name', esc(S.name))}${row('gear', 'Settings', 'settings', THEMES[S.look])}${row('share', 'Share this app', 'share')}${row('talk', 'Feedback and rating', 'feedback')}${row('phone', 'Put it on your phone', 'install')}${row('news', 'What’s new', 'news', APP.version)}${row('star', 'Credits', 'credits')}</div>`),
   settings: () => {
     open('Settings', `<form id="set"><details name="s" open><summary>Colors</summary><div class="looks">${Object.entries(THEMES).map(([k, t]) => `<label class="sw-${k}"><input type="radio" name="look" value="${k}" ${k === S.look ? 'checked' : ''}><i aria-hidden="true"></i><span>${t}</span></label>`).join('')}</div>${seg('mode', MODES, S.mode)}</details>
       <details name="s"><summary>Text</summary>${seg('text', TEXTS, S.text)}<label class="check"><input type="checkbox" name="contrast" ${S.contrast ? 'checked' : ''}>High contrast</label></details>
@@ -130,7 +125,7 @@ Object.assign(ACTIONS, {
       S[t.name] = t.type === 'checkbox' ? t.checked : t.value; save(); dress(); draw();
     };
   },
-  backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: APP.id, version: APP.version, game: S })], { type: 'application/json' })); a.download = 'post-10-bingo-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast('Backup saved to your downloads.'); },
+  backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: APP.id, version: APP.version, game: { ...S, room: null } })], { type: 'application/json' })); a.download = 'post-10-bingo-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast('Backup saved to your downloads.'); },
   help: () => help(TOPICS, `<button class="btn main" type="button" data-do="tour">Show me the walkthrough</button>`),
   tour: () => tour(0), tourgo: b => tour(+b.dataset.n)
 });
@@ -143,7 +138,7 @@ function made(was) { // true when this move finished a line
   win = { lines: now.length, squares: [...new Set(now.flat())] }; S.wins++; save(); return true;
 }
 function bingo() {
-  close(); page = 'card'; draw('h1'); tone(FANFARE, S.huzzah); if (S.huzzah) speak('Huzzah! Bingo!'); say('Huzzah! Bingo!'); navigator.vibrate?.([80, 60, 80, 60, 200]);
+  claim(); close(); page = 'card'; draw('h1'); tone(FANFARE, S.huzzah); if (S.huzzah) speak('Huzzah! Bingo!'); say('Huzzah! Bingo!'); navigator.vibrate?.([80, 60, 80, 60, 200]);
   if (matchMedia('(prefers-reduced-motion:reduce)').matches) return;
   const p = document.createElement('div'); p.className = 'party'; p.setAttribute('aria-hidden', 'true'); $('main').append(p); setTimeout(() => p.remove(), 3500);
   for (let i = 0; i < 36; i++) { const d = document.createElement('i'); d.style.left = Math.random() * 100 + '%'; d.style.animationDelay = Math.random() * .7 + 's'; d.className = 'c' + i % 4; p.append(d); }
@@ -164,9 +159,9 @@ function endTalk(party) { // a bingo waits until the word has been said
 self.onQuiet = () => endTalk(false);
 // The caller's phone knows what was called, so it checks each word. A player's phone reads them out for the caller to check.
 function readback() {
-  const squares = win?.squares || [...new Set(lines().flat())].sort((a, b) => a - b), list = squares.filter(i => i !== 12).map(i => S.card[i]), mine = calling(), missing = list.filter(w => !S.called.includes(w));
+  const squares = win?.squares || [...new Set(lines().flat())].sort((a, b) => a - b), list = squares.filter(i => i !== 12).map(i => S.card[i]), mine = calling() || joined(), missing = list.filter(w => !known().includes(w));
   const note = !mine ? 'Caller: check that each word is crossed off your list.' : missing.length ? `Not called yet: ${missing.join(', ')}. Unmark ${missing.length > 1 ? 'those squares' : 'that square'} and keep playing.` : 'Every word was called. It’s a bingo!';
-  open('Read back', `<ul class="back">${list.map(w => { const n = S.called.indexOf(w) + 1; return `<li><b>${esc(w)}</b>${mine ? `<span class="${n ? 'yes' : 'no'}">${n ? `Called, number ${n}` : 'Not called'}</span>` : ''}</li>`; }).join('')}</ul><p id="verdict">${esc(note)}</p>${speech ? btn('readback', 'Read again', true) : ''}`);
+  open('Read back', `<ul class="back">${list.map(w => { const n = known().indexOf(w) + 1; return `<li><b>${esc(w)}</b>${mine ? `<span class="${n ? 'yes' : 'no'}">${n ? `Called, number ${n}` : 'Not called'}</span>` : ''}</li>`; }).join('')}</ul><p id="verdict">${esc(note)}</p>${speech ? btn('readback', 'Read again', true) : ''}`);
   if (!speech) return; const run = reading, items = [...document.querySelectorAll('.back li')]; let k = 0;
   const next = () => {
     if (run !== reading) return; items[k - 1]?.classList.remove('now-reading'); if (k > items.length) return; const li = items[k], text = li ? list[k] + (mine && missing.includes(list[k]) ? ', not called' : '') : mine ? note : 'Those are the words.'; k++;
@@ -219,20 +214,22 @@ function blink(w) { showNow(); document.querySelectorAll('.look,.blink').forEach
 self.onHush = b => { if (b.closest('.top')) { const had = b === document.activeElement; $('.top').outerHTML = topBar(); if (had) $('[data-do=audio]').focus({ preventScroll: true }); } };
 
 const TOPICS = [
-  ['How to play', ['<b>New game</b> asks how you’re playing: as the caller, with someone else calling, or with a video. Phones don’t connect to each other, so everyone starts their own card.', 'Watch a post 10 video and listen for the words on your card. When you hear or see one, tap its square.', 'Mark five in a row, across, down or corner to corner, and you have bingo. The middle square is free.', 'When you get a bingo, the line flashes. Tap <b>Read back the line</b> so the caller can check it. It’s also under More until you start a new game.', 'Tap a marked square again to unmark it.']],
-  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>.', 'To have your phone say each word, tap the megaphone at the top. It says the word, spells it, then says it again slowly. You can call another when it finishes. <b>Undo</b> stops it early.', 'While you’re the caller, <b>Call next word</b> is on your card too, with the word just called at the top. <b>New game</b> moves to More.', 'Everyone else plays on their own phone. Each phone makes its own card.', 'If a called word is on the caller’s own card, it’s marked by itself. You can turn that off in Settings, under Calling.', 'Called the wrong thing? <b>Undo</b> puts the last word back and takes off its automatic mark.']],
+  ['How to play', ['<b>New game</b> asks how you’re playing: as the caller, with someone else calling, or with a video. Then you pick the kind of bingo.', 'Watch a post 10 video and listen for the words on your card. When you hear or see one, tap its square.', 'Mark the squares the game asks for, and you have bingo. The middle square is free.', 'When you get a bingo, the squares flash. Tap <b>Read back the line</b> so the caller can check it. It’s also under More until you start a new game.', 'Tap a marked square again to unmark it.']],
+  ['Kinds of bingo', ['The caller, or you if you’re playing alone, picks one when a game starts. The squares you need are highlighted on your card.', '<b>Any line</b>: five in a row, across, down or corner to corner.<br><b>Diagonal</b>: corner to corner, either way.<br><b>L shape</b>: down the left side and across the bottom.<br><b>Square</b>: all the way around the border.<br><b>Middle nine</b>: the nine squares in the middle.<br><b>Full board</b>: every square.']],
+  ['Playing in a room', ['A room code connects the phones, so called words show up on everyone’s card. Everyone needs a signal, but you don’t have to be in the same place.', '<b>Caller:</b> tap New game, <b>I’m the caller</b>, pick the kind of bingo, then <b>Start with a room code</b>. Share the code, the QR code or the link.', '<b>Players:</b> tap New game, <b>Someone else is calling</b>, and type the code. Each called word blinks on your card a few seconds after it’s called. Tap it to mark it.', 'When someone gets a bingo, the game checks every word and tells the caller and the other players who won.', 'Tap the code at the top to see who’s playing or to leave. For another round, the caller taps New game, then <b>Another game</b>, and everyone gets a new card.', 'If it says No signal, keep playing. It catches up by itself.']],
+  ['Playing with a caller', ['No video? One person can be the caller. Swipe left on your card, or tap <b>Caller</b>, then tap <b>Call next word</b>.', 'To have your phone say each word, tap the megaphone at the top. It says the word, spells it, then says it again slowly. You can call another when it finishes. <b>Undo</b> stops it early.', 'While you’re the caller, <b>Call next word</b> is on your card too, with the word just called at the top. <b>New game</b> moves to More.', 'Everyone else plays on their own phone with their own card. A room code connects them, but you can play without one.', 'If a called word is on the caller’s own card, it’s marked by itself. You can turn that off in Settings, under Calling.', 'Called the wrong thing? <b>Undo</b> puts the last word back and takes off its automatic mark.']],
   ['The word list', ['<b>All words</b> is in alphabetical order. Called words are crossed off, with a small number for when they were called.', '<b>In order</b> shows only the called words, first to last, so you can check a winning card.', 'If the caller gets a bingo, Read back says whether each word was called.', 'Search finds any word.']],
   ['Colors, text and contrast', ['Open <b>More</b>, then <b>Settings</b>. There are six themes, light and dark, four text sizes and high contrast.', 'On the card, words are as large as the squares allow.']],
   ['Sound and reading aloud', ['The speaker at the top has every sound choice: sound effects, the huzzah, saying called words, listening, and reading the screen aloud.', 'Beside it is a quick switch. The caller has a megaphone, for saying called words. Players have an ear, for listening. A line through it means it’s off, and both start off.', 'While your phone is reading, the speaker turns into a stop button.', 'To change the voice or speed, use your phone’s text-to-speech settings.']],
-  ['Listening for words', ['Players can have their phones listen. Tap the ear at the top. The caller taps the megaphone on their phone, so there’s something to hear. When the caller’s phone says a word on your card, it blinks. Tap it to mark it.', 'It waits for “next word”, which the caller’s phone says before each word. If a person is calling, have them say it too.', 'Keep the game open and near the caller. It usually needs a signal, and some phones chime when listening starts.', 'It’s a beta, so it can miss a word. If it won’t start in the installed app, open the game in Chrome or Safari.']],
-  ['Saving and privacy', ['Your card and settings stay on this phone. There are no accounts, ads or tracking.', 'Listening is off until you turn it on, and stops when you close the game. Your phone may send the sound to Google or Apple to turn it into words. This game doesn’t record or keep it.', 'If you send feedback, it includes your stars, your comment and the app’s version, but not your name or email.', 'Clearing your browser’s data erases your game. Save a backup in Settings if you want to keep it.']],
+  ['Listening for words', ['Playing in the same room without a code? Players can have their phones listen. Tap the ear at the top. The caller taps the megaphone on their phone, so there’s something to hear. When the caller’s phone says a word on your card, it blinks. Tap it to mark it.', 'It waits for “next word”, which the caller’s phone says before each word. If a person is calling, have them say it too.', 'Keep the game open and near the caller. It usually needs a signal, and some phones chime when listening starts.', 'It’s a beta, so it can miss a word. If it won’t start in the installed app, open the game in Chrome or Safari.']],
+  ['Saving and privacy', ['Your card and settings stay on this phone. There are no accounts, ads or tracking.', 'If you play in a room, your name, your card and the called words go to the app’s private storage so the phones can share the game. The other players see your name. That copy is cleared after about a day.', 'The app’s owner keeps a history of room games: the date, the kind of game, how long it took, the players’ names, who called and who won. Use a nickname if you like. Games without a code aren’t recorded.', 'Listening is off until you turn it on, and stops when you close the game. Your phone may send the sound to Google or Apple to turn it into words. This game doesn’t record or keep it.', 'If you send feedback, it includes your stars, your comment and the app’s version, but not your name or email.', 'Clearing your browser’s data erases your game. Save a backup in Settings if you want to keep it.']],
   ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there’s an update, a message says which version you have, which one is ready and the main change. It installs when you tap <b>Update now</b>.']]
 ];
-const STEPS = [['Listen for the words', 'Put on a post 10 video. When you hear or see a word on your card, tap its square.'], ['Five in a row wins', 'Across, down or corner to corner. The middle square is free. Your phone can read the line back so the caller can check it.'], ['Or be the caller', 'Swipe left on your card to reach the caller. Called words are crossed off. Tap the megaphone at the top to have your phone say them.'], ['Let your phone listen', 'Playing along with a caller? Tap the ear at the top to have called words blink on your card.'], ['Make it yours', 'More has themes and text sizes. The question mark at the top has help any time.']];
+const STEPS = [['Listen for the words', 'Put on a post 10 video. When you hear or see a word on your card, tap its square.'], ['Six kinds of bingo', 'Any line, diagonal, L shape, square, middle nine or full board. The squares you need are highlighted, and the middle one is free.'], ['Or be the caller', 'Swipe left on your card to reach the caller. Called words are crossed off. Tap the megaphone at the top to have your phone say them.'], ['Play together', 'The caller can start a room and share a code. Join with it, and called words blink on your card.'], ['Make it yours', 'More has themes and text sizes. The question mark at the top has help any time.']];
 function tour(n) {
   if (n >= STEPS.length) { close(); return; }
   open(STEPS[n][0], `<p class="soft small">${n + 1} of ${STEPS.length}</p><p>${STEPS[n][1]}</p><div class="row"><button class="btn main" type="button" data-do="tourgo" data-n="${n + 1}">${n === STEPS.length - 1 ? 'Play' : 'Next'}</button>${n ? `<button class="btn" type="button" data-do="tourgo" data-n="${n - 1}">Back</button>` : ''}</div>`, n === STEPS.length - 1 ? 'Close' : 'Skip');
-  onClose = () => { if (!S.toured) { S.toured = true; save(); ACTIONS.newgame(); return; } $('h1')?.focus({ preventScroll: true }); };
+  onClose = () => { if (!S.toured) { S.toured = true; save(); if (!fromLink()) nameSheet(ACTIONS.newgame); return; } $('h1')?.focus({ preventScroll: true }); };
 }
 
 /* ---------- Swipe between the two screens ---------- */
@@ -241,4 +238,5 @@ app.addEventListener('touchstart', e => { t0 = e.touches.length === 1 && !e.targ
 app.addEventListener('touchend', e => { if (!t0) return; const dx = e.changedTouches[0].clientX - t0[0], dy = e.changedTouches[0].clientY - t0[1]; t0 = null; if (Math.abs(dx) < 60 || Math.abs(dy) > Math.abs(dx) * .6) return; const to = dx < 0 ? 'caller' : 'card'; if (to !== page) { page = to; draw('h1'); } }, { passive: true });
 
 dress(); draw(); save(); startUpdates(); try { navigator.storage?.persist?.(); } catch { /* fine */ }
-if (!S.toured) tour(0);
+if (S.room) soon(50);
+hello();

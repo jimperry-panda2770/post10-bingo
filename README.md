@@ -4,7 +4,7 @@ Bingo for watching drains get unclogged. Listen for the words, mark your card, a
 
 **Play:** https://jimperry-panda2770.github.io/post10-bingo/
 
-It installs to the home screen and works offline. There are no accounts, ads or tracking. The card and settings stay on the player's own device. Players can choose to have their phone listen for called words. That uses the browser's own speech recognition, which may send sound to Google or Apple. The game doesn't record or keep it.
+It installs to the home screen and works offline. There are no accounts, ads or tracking. Room codes need a signal. They share players' names, cards and called words through a private script, which also keeps a history of room games for the app's owner. Games without a code are not recorded. The card and settings stay on the player's own device. Players can choose to have their phone listen for called words. That uses the browser's own speech recognition, which may send sound to Google or Apple. The game doesn't record or keep it.
 
 ## Publishing an update
 
@@ -19,6 +19,8 @@ If `version.js` is not changed, players keep the old copy.
 | File | What it is |
 | --- | --- |
 | `index.html`, `app.js`, `styles.css` | The game |
+| `room.js` | Names, kinds of bingo and room codes |
+| `qrcode.js` | QR Code Generator by Kazuhiko Arase, MIT license |
 | `words.js` | The word list |
 | `kit.js` | Shared parts: help, feedback, updates, sharing, read aloud |
 | `version.js` | Version number, what's-new notes and web addresses |

@@ -1,7 +1,7 @@
 // Keeps the game working without a signal, and holds an update back until the player says yes.
 importScripts('version.js');
 const PREFIX = APP.id + '-', CACHE = PREFIX + APP.version;
-const FILES = ['./', 'index.html', 'styles.css', 'version.js', 'words.js', 'kit.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'qr.svg'];
+const FILES = ['./', 'index.html', 'styles.css', 'version.js', 'words.js', 'kit.js', 'qrcode.js', 'room.js', 'app.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'qr.svg'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' }))))));
 // Clears this game's old copies only: the other apps at the same address keep theirs.
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

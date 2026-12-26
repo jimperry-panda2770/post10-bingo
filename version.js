@@ -3,13 +3,22 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.4.0',
+  version: '1.5.0',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
+  // The address of the Bingo Rooms script. If it is empty, the game works without room codes.
+  rooms: 'https://script.google.com/macros/s/AKfycbxooPNQAr-S6WaeXrYqQezRkjRx44gpg6K7YKqqFYE4wNmQlAvtsazmpmdoW8B1iGic/exec',
   // The page that lists all the apps. Credits links to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.5.0', date: 'December 26, 2026', main: 'Room codes connect your phones, and six kinds of bingo.', items: [
+      'Room codes: the caller shares a code, and called words show up on everyone’s card. No listening needed.',
+      'Six kinds of bingo: any line, diagonal, L shape, square, middle nine and full board. The squares you need are highlighted.',
+      'The game asks your name, so a room can show who’s playing, who’s calling and who got bingo.',
+      'In a room, the game checks every word of a bingo by itself.',
+      'Room games are kept in a private history for the app’s owner: date, names, kind of game, how long it took and who won.'
+    ] },
     { version: '1.4.0', date: 'December 26, 2026', main: 'Clearer calling, and New game asks how you’re playing.', items: [
       'The megaphone now says “Next word”, the word, its spelling, then the word again slowly.',
       'You can’t call another word until your phone finishes saying the last one. Undo stops it early.',
