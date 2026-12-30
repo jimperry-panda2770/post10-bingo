@@ -3,7 +3,7 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.6.1',
+  version: '1.6.2',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It can only add feedback, never show it.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -12,6 +12,11 @@ self.APP = {
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
   notes: [
+    { version: '1.6.2', date: 'December 29, 2026', main: 'A warning if your phone can’t save.', items: [
+      'A warning shows if your phone can’t save. Before, you weren’t told.',
+      'If a save is ever damaged, a copy is put aside and a message tells you.',
+      'The feedback screen and Help now say that feedback includes a random number for your phone. It always did, and it isn’t your name or email.'
+    ] },
     { version: '1.6.1', date: 'December 26, 2026', main: 'The card fits the screen, with square squares.', items: [
       'The squares on your card are no longer tall and narrow.',
       'The buttons and menu stay on the screen under the card, so you don\u2019t have to scroll to reach them.'
