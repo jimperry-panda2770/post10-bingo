@@ -78,3 +78,5 @@ details { border-bottom: 1px solid var(--rule); } summary { min-height: 2.7rem; 
 @media (orientation: landscape) and (max-height: 30rem) { body { position: static; min-height: 100dvh; } .card .board { flex: 1 0 auto; aspect-ratio: auto; } .board { min-height: 20rem; } .list { min-height: 14rem; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 @media (forced-colors: active) { .sq[aria-pressed=true], .sq.free, .sq.won, .sq.look, .seg [aria-pressed=true], .seg label:has(:checked) { border: 4px solid Highlight; } }
+/* The four kinds of feedback sit two by two, so the words fit at every text size */
+fieldset.seg:has([name=kind]) { display: grid; grid-template-columns: 1fr 1fr; padding: 0 2px 2px 0; overflow: visible; } fieldset.seg:has([name=kind]) legend { grid-column: 1/-1; } fieldset.seg:has([name=kind]) label { margin: 0 -2px -2px 0; }
