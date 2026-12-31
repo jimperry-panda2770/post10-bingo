@@ -71,7 +71,7 @@ details { border-bottom: 1px solid var(--rule); } summary { min-height: 2.7rem; 
 .party { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .party i { position: absolute; top: -12px; width: 10px; height: 14px; border-radius: 3px; animation: fall 2.4s ease-in forwards; } .c0 { background: var(--go); } .c1 { background: var(--mark); } .c2 { background: var(--won); } .c3 { background: var(--edge); } @keyframes fall { to { transform: translateY(80vh) rotate(540deg); opacity: 0; } }
 /* Very large text on a small phone: the frame around the card stops growing, so the card keeps its room */
 .top b { white-space: nowrap; font-size: min(1.1rem, 5vw); } .top .lit { background: var(--on-top); color: var(--top); } .top .round { width: min(2.9rem, 12.5vw); height: min(2.9rem, 12.5vw); }
-.card { overflow: hidden auto; }
+.card, .caller { overflow: hidden auto; }
 /* Squares are never taller than they are wide. On a short screen they get shorter, so everything fits */
 .card .board { flex: 0 1 auto; width: 100%; aspect-ratio: 1; margin-block: auto; min-height: min(15rem, 38dvh); } .card h1 { font-size: min(1.4rem, 7vw); white-space: nowrap; } .card .huzzah h1 { font-size: min(1.9rem, 10vw); } .card .head { min-height: min(3.2rem, 15vw); } .card #status { font-size: min(.9rem, 4.2vw); } .now small { font-size: min(.85rem, 3.9vw); white-space: nowrap; } .now b { font-size: min(1.5rem, 7vw); white-space: nowrap; }
 .card .btn { font-size: min(1rem, 5vw); min-height: min(3rem, 3.2rem, 14vw); padding: .3rem; }

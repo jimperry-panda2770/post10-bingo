@@ -25,7 +25,7 @@ async function send(m) { // null means no answer
 const SORRY = { noroom: 'There’s no room with that code. Check it with the caller.', full: 'That room is full.', toomany: 'Too many rooms were made today. Play without a code.', none: 'Couldn’t connect. Check your signal and try again.' };
 const sorry = r => SORRY[r?.error] || SORRY.none;
 const roomFrom = (r, key) => ({ code: r.code, key: key || '', round: r.round, rev: r.rev, seq: 0, dirty: false, called: r.called, caller: r.caller, players: r.players, seen: r.wins.length, claim: false, wins: r.wins });
-function enter(r, key) { S.room = roomFrom(r, key); S.type = TYPES[r.type] ? r.type : 'line'; heard = ''; lost = 0; still = 0; news = []; save(); }
+function enter(r, key) { S.room = roomFrom(r, key); S.type = has(TYPES, r.type) ? r.type : 'line'; heard = ''; lost = 0; still = 0; news = []; save(); }
 // Asks for news every few seconds, one question at a time. Slows down when nothing is happening or there's no signal.
 function soon(ms) { clearTimeout(checking); if (S.room) checking = setTimeout(check, ms ?? (lost ? Math.min(20000, 3000 * lost) : still > 200 ? 15000 : S.room.key ? 4000 : 2500)); }
 async function check() {
@@ -61,13 +61,13 @@ function redraw() { const at = document.activeElement?.id === 'find'; draw(at ? 
 function tell() { // someone else got bingo
   if (!news.length || talk || sheet.open) return; const w = news.shift(); if (S.huzzah) { tone(FANFARE, true); speak(`Huzzah! ${w.name} got bingo!`); }
   if (!S.room.key) { toast(`Huzzah! ${w.name} got bingo!`); return; }
-  open(`Huzzah! ${esc(w.name)} got bingo!`, `<p><b>${TYPES[S.type].name}</b> on word ${w.n}, in ${w.mins} ${w.mins === 1 ? 'minute' : 'minutes'}. Every word was called.</p><p class="wins">${w.words.map(esc).join(', ')}</p>${btn('another', 'Another game in this room', true)}`, 'Keep playing');
+  open(`Huzzah! ${esc(w.name)} got bingo!`, `<p><b>${TYPES[S.type].name}</b> on word ${esc(w.n)}, in ${esc(w.mins)} ${w.mins === 1 ? 'minute' : 'minutes'}. Every word was called.</p><p class="wins">${w.words.map(esc).join(', ')}</p>${btn('another', 'Another game in this room', true)}`, 'Keep playing');
 }
 const claim = () => { if (S.room) { S.room.claim = true; save(); soon(50); } };
 const callsChanged = () => { if (S.room?.key) { S.room.dirty = true; save(); soon(50); } };
 
 /* ---------- Screens ---------- */
-const title = () => S.room ? `<button class="chip" type="button" data-do="room" aria-haspopup="dialog" aria-label="Room ${S.room.code}, ${S.room.players.length} playing${lost ? ', no signal' : ''}"><b>${S.room.code}</b><small>${lost ? 'No signal' : `${S.room.players.length} playing`}</small></button>` : '<b>Post 10 Bingo</b>';
+const title = () => S.room ? `<button class="chip" type="button" data-do="room" aria-haspopup="dialog" aria-label="Room ${esc(S.room.code)}, ${S.room.players.length} playing${lost ? ', no signal' : ''}"><b>${esc(S.room.code)}</b><small>${lost ? 'No signal' : `${S.room.players.length} playing`}</small></button>` : '<b>Post 10 Bingo</b>';
 const chip = () => { const c = $('.top > :first-child'); if (c) { const had = c === document.activeElement; c.outerHTML = title(); if (had) $('.top > :first-child').focus?.(); } };
 const who = () => S.room.players.map(n => `<li>${esc(n)}${n === S.room.caller ? ' <span class="tag">Caller</span>' : ''}</li>`).join('');
 function qr() { const q = qrcode(0, 'M'); q.addData(link()); q.make(); const n = q.getModuleCount(); let d = ''; for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += `M${c + 4} ${r + 4}h1v1h-1z`; return `<svg class="qr" viewBox="0 0 ${n + 8} ${n + 8}" role="img" aria-label="QR code to join this room"><rect width="100%" height="100%" fill="#fff"/><path d="${d}" fill="#000"/></svg>`; }
@@ -99,7 +99,7 @@ function joinSheet(code = '') {
 }
 Object.assign(ACTIONS, {
   name: () => nameSheet(() => { draw(); if (S.room) toast('Your new name shows from your next room.'); }),
-  newgame: () => open('New game', `${S.room?.key ? btn('another', `Another game in ${S.room.code}`, true) : ''}<p>${S.room ? `These ${S.room.key ? 'close' : 'leave'} room ${S.room.code} and give you a new card.` : 'You get a new card, and the last game’s marks and called words are cleared.'}</p><div class="menu">${[['horn', 'I’m the caller', 'My phone picks the words', 'caller'], ['ear', 'Someone else is calling', APP.rooms ? 'Join with a room code, or play without one' : 'I’m joining with my own card', 'player'], ['play', 'With a post 10 video', 'No caller, I listen for the words', 'video']].map(([i, t, sub, r]) => `<button class="line" type="button" data-do="start" data-role="${r}">${icon(i)}<span>${t}<small>${sub}</small></span></button>`).join('')}</div>`, 'Cancel'),
+  newgame: () => open('New game', `${S.room?.key ? btn('another', `Another game in ${esc(S.room.code)}`, true) : ''}<p>${S.room ? `These ${S.room.key ? 'close' : 'leave'} room ${esc(S.room.code)} and give you a new card.` : 'You get a new card, and the last game’s marks and called words are cleared.'}</p><div class="menu">${[['horn', 'I’m the caller', 'My phone picks the words', 'caller'], ['ear', 'Someone else is calling', APP.rooms ? 'Join with a room code, or play without one' : 'I’m joining with my own card', 'player'], ['play', 'With a post 10 video', 'No caller, I listen for the words', 'video']].map(([i, t, sub, r]) => `<button class="line" type="button" data-do="start" data-role="${r}">${icon(i)}<span>${t}<small>${sub}</small></span></button>`).join('')}</div>`, 'Cancel'),
   start: b => { const r = b.dataset.role; if (r === 'player' && APP.rooms) withName(() => joinSheet()); else typeSheet(r); },
   nocode: () => typeSheet('player'),
   another: () => typeSheet('caller', true),
@@ -111,7 +111,7 @@ Object.assign(ACTIONS, {
     leave(); enter(r, r.key); begin('caller'); S.card = card; save(); draw(); ACTIONS.room(); soon(); Working.done('Your room is ready.');
   }); },
   startagain: async b => { const room = S.room; if (!room) return; wait(); const card = newCard(), r = await send({ act: 'again', key: room.key, type: S.type, card }); if (!b.isConnected || S.room !== room) { Working.off(); return; } if (!r?.ok) { Working.fail(sorry(r)); return; } enter(r, room.key); begin('caller', 'Everyone in the room gets a new card.'); S.card = card; save(); draw('h1'); soon(); Working.done('The next game is ready.'); },
-  room: () => { if (!S.room) return; const mine = !!S.room.key; open(S.room.code, `<p>${TYPES[S.type].name}. ${mine ? 'Players tap <b>Someone else is calling</b> and type this code, or point their camera here.' : `${esc(S.room.caller)} is calling.`}</p>${mine ? qr() : ''}<ul id="who" class="who" aria-label="Playing">${who()}</ul><div class="row">${btn('invite', 'Send the link')}${btn('leaveroom', mine ? 'Close the room' : 'Leave the room')}</div>`, S.called.length || !mine ? 'Back to the game' : 'Start playing'); },
+  room: () => { if (!S.room) return; const mine = !!S.room.key; open(esc(S.room.code), `<p>${TYPES[S.type].name}. ${mine ? 'Players tap <b>Someone else is calling</b> and type this code, or point their camera here.' : `${esc(S.room.caller)} is calling.`}</p>${mine ? qr() : ''}<ul id="who" class="who" aria-label="Playing">${who()}</ul><div class="row">${btn('invite', 'Send the link')}${btn('leaveroom', mine ? 'Close the room' : 'Leave the room')}</div>`, S.called.length || !mine ? 'Back to the game' : 'Start playing'); },
   invite: () => shareText(`Join my Post 10 Bingo room. The code is ${S.room.code}.`, link()),
   leaveroom: () => { const mine = S.room.key; ask(mine ? 'Close the room?' : 'Leave the room?', mine ? 'Called words stop reaching the other phones. Everyone keeps their card.' : 'You keep your card, but called words won’t reach this phone.', mine ? 'Close the room' : 'Leave', () => { leave(); draw('h1'); }); }
 });

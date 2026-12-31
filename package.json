@@ -1,6 +1,6 @@
 {
   "name": "post10-bingo",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "private": true,
   "description": "Checks and tests for Post 10 Bingo. The game itself needs none of this.",
   "engines": {
