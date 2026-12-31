@@ -9,13 +9,15 @@ const newCard = () => { const c = shuffle(WORDS).slice(0, 24); c.splice(12, 0, F
 const FRESH = () => ({ card: newCard(), marks: blank(), called: [], wins: 0, games: 0, view: 'all', look: 'classic', mode: 'auto', text: 'normal', contrast: false, sound: false, voice: false, huzzah: true, earOk: false, autoMark: true, auto: [], role: '', type: 'line', name: '', asked: false, room: null, toured: false });
 let S = load(), page = 'card', find = '', win = null, heard = '', talk = null; // talk: the word being said right now. win: the line just made. heard: the last word a listening phone picked up
 
+function has(list, k) { return typeof k === 'string' && Object.hasOwn(list, k); } // so words every list already knows, like "constructor", don't count
+function playable(o) { return !!o && Array.isArray(o.card) && o.card.length === 25 && Array.isArray(o.marks) && o.marks.length === 25; } // it holds a card
 function clean(o) { // keeps only what this version understands
-  const d = FRESH(), ok = o && Array.isArray(o.card) && o.card.length === 25 && Array.isArray(o.marks) && o.marks.length === 25; if (!ok) return o && typeof o === 'object' ? { ...d, ...looks(o, d) } : d;
+  const d = FRESH(), ok = playable(o); if (!ok) return o && typeof o === 'object' ? { ...d, ...looks(o, d) } : d;
   const card = o.card.map(String), marks = o.marks.map(Boolean), spare = shuffle(WORDS.filter(w => !card.includes(w))), used = new Set();
   card.forEach((w, i) => { if (i !== 12 && (!WORDS.includes(w) || used.has(w))) { card[i] = spare.pop(); marks[i] = false; } used.add(card[i]); }); card[12] = FREE; marks[12] = true;
-  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, role: ROLES.includes(o.role) ? o.role : '', type: TYPES[o.type] ? o.type : 'line', room: o.room && typeof o.room.code === 'string' && Array.isArray(o.room.called) && Array.isArray(o.room.players) ? { ...o.room, wins: o.room.wins || [] } : null, toured: !!o.toured };
+  return { ...d, ...looks(o, d), card, marks, called: [...new Set(Array.isArray(o.called) ? o.called : [])].filter(w => WORDS.includes(w)), auto: (Array.isArray(o.auto) ? o.auto : []).filter(w => card.includes(w)), wins: +o.wins || 0, games: +o.games || 0, role: ROLES.includes(o.role) ? o.role : '', type: has(TYPES, o.type) ? o.type : 'line', room: o.room && typeof o.room.code === 'string' && Array.isArray(o.room.called) && Array.isArray(o.room.players) ? { ...o.room, wins: o.room.wins || [] } : null, toured: !!o.toured };
 }
-function looks(o, d) { return { name: String(o.name || '').slice(0, 20), asked: !!o.asked, look: THEMES[o.look] ? o.look : d.look, mode: MODES[o.mode] ? o.mode : d.mode, text: TEXTS[o.text] ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, voice: !!(o.voice ?? o.sayWords), huzzah: o.huzzah !== false, earOk: !!o.earOk, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
+function looks(o, d) { return { name: String(o.name || '').slice(0, 20), asked: !!o.asked, look: has(THEMES, o.look) ? o.look : d.look, mode: has(MODES, o.mode) ? o.mode : d.mode, text: has(TEXTS, o.text) ? o.text : d.text, contrast: !!o.contrast, sound: !!o.sound, voice: !!(o.voice ?? o.sayWords), huzzah: o.huzzah !== false, earOk: !!o.earOk, autoMark: o.autoMark !== false, view: o.view === 'order' ? 'order' : 'all' }; }
 function load() {
   const o = Saves.read(APP.id + '.game'); if (o) return clean(o);
   try { const p = JSON.parse(localStorage.getItem('p10')); if (p?.cells?.length === 25) return clean({ card: p.cells.map(c => c[0]), marks: p.cells.map(c => c[1]), called: p.called }); } catch { /* no older game */ }
@@ -121,7 +123,7 @@ Object.assign(ACTIONS, {
       <details name="s"><summary>Backup</summary><p>Saves your game and settings to a small file, so you can bring them back or move to a new phone.</p><button class="btn" type="button" data-do="backup">Save a backup</button><label class="btn file">Bring back a backup<input type="file" accept=".json,application/json"></label></details></form>`, 'Done');
     const f = $('#set'); f.onsubmit = e => e.preventDefault();
     f.onchange = async e => {
-      const t = e.target; if (t.type === 'file') { try { const o = JSON.parse(await t.files[0].text()); if (o.app !== APP.id) throw 0; S = clean(o.game); save(); dress(); draw(); close(); toast('Your backup is back.'); } catch { toast('That isn’t a Post 10 Bingo backup.'); } return; }
+      const t = e.target; if (t.type === 'file') { try { const o = JSON.parse(await t.files[0].text()); if (o.app !== APP.id || !playable(o.game)) throw 0; S = clean({ ...o.game, room: null }); /* a backup never holds a room */ save(); dress(); draw(); close(); toast('Your backup is back.'); } catch { toast('That isn’t a Post 10 Bingo backup.'); } return; }
       S[t.name] = t.type === 'checkbox' ? t.checked : t.value; save(); dress(); draw();
     };
   },

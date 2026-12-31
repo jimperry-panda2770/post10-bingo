@@ -44,10 +44,6 @@ A new screen that shows words from people, files or a service belongs in `inject
 
 The tests name each of these.
 
-- **With large text on a small phone, the caller's screen covers the menu.** Card and More can't be tapped, so someone can't go back to their card or to Settings that way. It happens with Larger text on screens like 320 by 568 and 360 by 560, and with Largest text also at 360 by 640. Swiping back to the card still works. `.caller` in `styles.css` needs a way to scroll, as `.card` has.
-- **A room's code is put on the page without a check.** `title()` and the room screen in `room.js` need `esc()`, and so do a win's number and minutes. A prepared backup file can therefore add things to the page. The page's policy still stops any code in them, and a test proves it. Someone would first have to bring back a file that another person changed.
-- **A backup of the wrong thing replaces the game.** A file that says it is from this game but holds no card gives a new card, and says "Your backup is back." The game never makes such a file.
-- **A save or backup with `constructor` as its kind of bingo leaves the game stuck,** also after a reload. JavaScript already knows that word. The game never saves one like that.
 - **A few words in Settings run past their boxes on phones,** mostly with the Largest text: Standard, Larger, Largest and some theme names. On the smallest phone, the card also scrolls a little after a bingo. How far depends on the device's letters, so the tests have a limit for each. GitHub's computers have wider letters than Android phones.
 
 - **Headings that open are 43 pixels tall.** Our rule is 44.

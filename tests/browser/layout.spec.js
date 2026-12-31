@@ -1,6 +1,6 @@
 'use strict';
 // Fits every screen, and can be used by everyone. The automatic check finds many problems, but not all of them.
-const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, sheet, more, square, press, answer } = require('./site.js'), { data, marks, ideas, CARD, WORDS } = require('../samples.js');
+const { AxeBuilder } = require('@axe-core/playwright'), { test, expect, sheet, more, go, square, press, answer } = require('./site.js'), { data, marks, ideas, CARD, WORDS } = require('../samples.js');
 const SCREENS = [[320, 568, 'small phone'], [390, 844, 'phone'], [844, 390, 'phone on its side'], [820, 1180, 'tablet'], [1440, 900, 'computer']];
 // Anything past the edge of the screen, sideways scrolling, and words cut off inside a button or a square.
 const tooWide = page => page.evaluate(() => {
@@ -13,7 +13,7 @@ const tooWide = page => page.evaluate(() => {
 // The top, the card with its buttons, and the menu fit without scrolling and don't cover each other. With a phone on its side, the page scrolls instead.
 const fits = page => page.evaluate(() => { const all = ['.top', 'main', 'nav'].map(s => document.querySelector(s).getBoundingClientRect()), m = document.querySelector('main'), out = []; if (Math.max(...all.map(r => r.bottom)) > innerHeight + 1 || Math.min(...all.map(r => r.top)) < -1) out.push('past the bottom or the top'); if (all[0].bottom > all[1].top + 1 || all[1].bottom > all[2].top + 1) out.push('covering each other'); if (m.scrollHeight > m.clientHeight + 1) out.push(`the ${m.className} scrolls ${m.scrollHeight - m.clientHeight}`); return out; });
 // Known and not fixed yet. Nothing may be added without Jim's yes.
-// Some words in Settings run past their boxes on phones, mostly with the largest words. On the smallest phone the card also scrolls a little after a bingo, and the caller's screen covers the menu.
+// Some words in Settings run past their boxes on phones, mostly with the largest words. On the smallest phone the card also scrolls a little after a bingo, and so does the caller's screen.
 // Each has a limit in pixels. They were measured with the letters of Android phones, and with the wider ones GitHub's computers use, with a little to spare.
 const KNOWN = (width, text) => width === 320 && text === 'xxl' ? { 'Settings: cut off: Classic by': 8, 'Settings: cut off: Autumn by': 15, 'Settings: cut off: Fantastic by': 24, 'Text: cut off: Standard by': 32, 'Text: cut off: Large by': 8, 'Text: cut off: Larger by': 14, 'Text: cut off: Largest by': 21, 'the caller: cut off: All words by': 11, 'the called words: cut off: All words by': 11, 'no words match: cut off: All words by': 11, 'the caller: the caller scrolls': 260, 'the called words: the caller scrolls': 260, 'no words match: the caller scrolls': 260, 'bingo: the card scrolls': 24, 'read back: the card scrolls': 24, 'the kinds of bingo: the card scrolls': 24 }
   : width === 320 ? { 'Text: cut off: Standard by': 9 } : width === 390 && text === 'xxl' ? { 'Settings: cut off: Fantastic by': 12, 'Text: cut off: Standard by': 23, 'Text: cut off: Larger by': 5, 'Text: cut off: Largest by': 12 } : {};
@@ -23,8 +23,6 @@ const JOINED = v => v.id === 'label-content-name-mismatch' && v.nodes.every(n =>
 async function axe(page) { const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze(); return violations.filter(v => !JOINED(v)).map(v => `${v.id}: ${v.nodes.map(n => `${n.target} ${n.any[0]?.message ?? n.all[0]?.message ?? ''}`).join(' | ')}`); }
 // Known and not fixed yet: headings that open are 43 pixels tall, just under the 44 that is best for a finger. They may not get smaller.
 const small = page => page.evaluate(() => [...(document.querySelector('dialog[open]') || document.body).querySelectorAll('button, .btn, summary, .seg label, .looks label, .check, .stars label, input:not([type=radio],[type=checkbox],[type=file])')].filter(e => { const r = e.getBoundingClientRect(); return e.getClientRects().length && (r.height < (e.matches('summary') ? 42.5 : 43.5) || r.width < 43.5); }).map(e => `small: ${e.outerHTML.slice(0, 70)} ${Math.round(e.getBoundingClientRect().width)}x${Math.round(e.getBoundingClientRect().height)}`));
-// With the keyboard, because on a small phone the menu can be covered. That has its own test below.
-const go = (page, to) => page.locator(`nav [data-to=${to}]`).press('Enter');
 // Visits every screen, and collects what a check finds on each, so one run shows everything.
 async function everywhere(page, site, opt, check) {
   const bad = [], look = async where => { for (const x of await check(where)) bad.push(`${where}: ${x}`); };
@@ -43,9 +41,9 @@ const LONG = [...WORDS].sort((a, b) => Math.max(...b.split(' ').map(w => w.lengt
 
 for (const [width, height, name] of SCREENS) for (const text of ['normal', 'xxl']) test(`nothing is cut off on a ${name}, with ${text === 'xxl' ? 'the largest' : 'standard'} words`, async ({ page, site }) => { test.setTimeout(120_000); await page.setViewportSize({ width, height }); expect((await everywhere(page, site, { text }, async () => [...await tooWide(page), ...(height < 480 ? [] : await fits(page))])).filter(isNew(KNOWN(width, text)))).toEqual([]); });
 
-test('the menu can be reached from the caller’s screen, with the largest words on a small phone', async ({ page, site }) => {
-  test.fail(true, 'Known and not fixed yet: the caller’s screen covers the menu, so Card and More can’t be tapped. Once it’s fixed, take this out, and the caller’s line in KNOWN');
-  await page.setViewportSize({ width: 320, height: 568 }); await site.open(page, data({ text: 'xxl', role: 'caller', called: WORDS.slice(0, 12) })); await go(page, 'caller'); await page.locator('nav [data-do=more]').click({ timeout: 2000 }); await expect(sheet(page)).toBeVisible();
+for (const [width, height, text] of [[320, 568, 'xl'], [320, 568, 'xxl'], [360, 640, 'xxl'], [390, 664, 'xxl']]) test(`the menu and the whole word list can be reached on the caller’s screen (${width} by ${height}, ${text})`, async ({ page, site }) => {
+  await page.setViewportSize({ width, height }); await site.open(page, data({ text, role: 'caller', called: WORDS.slice(0, 12) })); await go(page, 'caller'); expect((await fits(page)).filter(x => !x.includes('scrolls'))).toEqual([]);
+  await page.locator('.words li').last().scrollIntoViewIfNeeded(); await expect(page.locator('.words li').last()).toBeInViewport({ ratio: 0.9 }); await page.getByRole('button', { name: 'Call next word' }).click(); await page.locator('nav [data-do=more]').click(); await expect(sheet(page)).toBeVisible();
 });
 
 for (const look of ['classic', 'pond', 'autumn', 'storm', 'snow', 'fantastic', 'high contrast']) for (const mode of ['light', 'dark']) test(`accessibility: ${look}, ${mode}`, async ({ page, site }) => { test.setTimeout(150_000); expect(await everywhere(page, site, { mode, look: look === 'high contrast' ? 'classic' : look, contrast: look === 'high contrast' }, () => axe(page))).toEqual([]); });

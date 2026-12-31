@@ -7,6 +7,20 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.8.0 were copied from `version.js` when this file was started.
 
+## [1.8.1] - 2026-12-30
+
+### Fixed
+- With Larger or Largest text on a small phone, the caller's screen covered the menu. Now it scrolls, like the card does.
+- A backup file without a whole card replaced the game with a new one and said it was back. Now it is refused, and nothing changes.
+- `constructor` as the kind of bingo stopped the game, also after a reload. `has()` now checks names from a save, a file or a room.
+
+### Security
+- `room.js` puts a room's code, and a win's number and minutes, through `esc()`. A prepared backup file could add things to the page. The page's policy already blocked code.
+- A room in a backup file is left out. The game never saved one there.
+
+### Saved data
+- No change to the shape. Saves with an unknown kind of bingo go back to Any line.
+
 ## [1.8.0] - 2026-12-30
 
 ### Changed
