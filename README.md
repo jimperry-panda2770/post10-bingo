@@ -20,7 +20,10 @@ It installs to the home screen and works offline. There are no accounts, ads or 
 | `room.js` | Names, kinds of bingo and room codes |
 | `qrcode.js` | QR Code Generator by Kazuhiko Arase, MIT license |
 | `words.js` | The word list |
-| `kit.js` | Shared parts: help, feedback, updates, sharing, read aloud |
+| `kit.js`, `kit.css` | Help, feedback, updates, sharing and read aloud. Part of the shared kit, never changed here |
+| `back.js`, `back.css` | The phone's Back button. Part of the shared kit, never changed here |
+| `snapshot.js` | The picture of the screen for feedback, with names and room codes covered. Part of the shared kit, never changed here |
+| `names.js` | The names the game uses from the kit |
 | `version.js` | Version number, what's-new notes and web addresses |
 | `saves.js` | Warns when saving fails, and keeps a copy of a damaged save. The same in every app that has it |
 | `vote.js`, `vote.css` | Vote on ideas. The list comes from the App Feedback script. The same in every app that has it |

@@ -3,7 +3,7 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.8.1',
+  version: '1.9.0',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -11,7 +11,27 @@ self.APP = {
   rooms: 'https://script.google.com/macros/s/AKfycbxooPNQAr-S6WaeXrYqQezRkjRx44gpg6K7YKqqFYE4wNmQlAvtsazmpmdoW8B1iGic/exec',
   // The page that lists all the apps. The menu and About this app link to it.
   more: 'https://jimperry-panda2770.github.io/app-list/',
+  // The words beside the box for app details in Feedback.
+  contextLabel: 'Include what I was playing',
+  qr: 'qr.svg',
+  // This game's own pictures, beside the ones in the shared kit.
+  icons: {
+    person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6',
+    play: 'M3.500 5h17v14h-17zM10 9v6l5-3z',
+    horn: 'M19 4.500L7 9H3.500v6H7l12 4.500zM7 9v6M8.500 15.600V20h3.500v-3.100',
+    ear: 'M6 9.500a6 6 0 0 1 12 0c0 3-1.800 4-3 5.500s-.8 2.500-1.700 4a3 3 0 0 1-5.300-.8M9.300 10a2.800 2.800 0 0 1 5.500 0c0 1.700-2.300 2-2.300 4',
+    cards: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16'
+  },
   notes: [
+    { version: '1.9.0', date: 'December 30, 2026', main: 'Your phone’s Back button works, and Feedback can include a picture.', items: [
+      'Your phone’s Back button closes what’s open, and goes from the caller back to your card. From your card, press it twice to leave.',
+      'Feedback is on every screen, even the walkthrough. You can send another without starting over.',
+      'Feedback can include a picture of the screen you were on. It goes only if you tick its box, and tapping it shows all of it first. Names and room codes are covered.',
+      'Feedback can say which screen, kind of bingo and settings you were using. You see it first, and can untick it.',
+      'Match my phone is now called System, in Settings. It works the same.',
+      'Words in Settings fit better with large text.',
+      'Speaking uses only voices stored on your phone. If it has none, those buttons are hidden.'
+    ] },
     { version: '1.8.1', date: 'December 30, 2026', main: 'The menu stays in reach with large text.', items: [
       'With large text on a small phone, the caller’s screen now scrolls. Before, it covered the menu.',
       'Bringing back a file that holds no card changes nothing. Before, it replaced your card with a new one.',

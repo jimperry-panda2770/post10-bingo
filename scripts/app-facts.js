@@ -15,8 +15,5 @@ module.exports = {
   // Code from other people, kept exactly as it came.
   others: ['qrcode.js'],
   // Every note has a main line.
-  noMainUpTo: '',
-  // kit.js is the older kit, from before PWA-Template's. So it isn't compared with it.
-  // Take this line out when the game moves to the shared kit. The check fails until then if kit.js is the new one.
-  olderKit: true
+  noMainUpTo: ''
 };
