@@ -26,6 +26,7 @@ There is no build, so "production build" means: serve the real files in a folder
 | `data.spec.js` | Saved games, the first version's game, damage, backups, full storage |
 | `rooms.spec.js` | Rooms with a pretend script, and exactly what is sent |
 | `feedback.spec.js` | Feedback, with a pretend answer, and exactly what is sent |
+| `standards.spec.js` | The Back button, System, Light and Dark, Feedback on every screen, and what the picture covers. `private.js` helps it look inside the picture |
 | `vote.spec.js` | Voting on ideas, with a pretend list |
 | `injection.spec.js` | Harmful code in backups, links, rooms and messages. Also that the security policy blocks code that gets through |
 | `offline.spec.js` | Offline files, opening and playing without a signal, whether it can be installed |
@@ -44,7 +45,7 @@ A new screen that shows words from people, files or a service belongs in `inject
 
 The tests name each of these.
 
-- **A few words in Settings run past their boxes on phones,** mostly with the Largest text: Standard, Larger, Largest and some theme names. On the smallest phone, the card also scrolls a little after a bingo. How far depends on the device's letters, so the tests have a limit for each. GitHub's computers have wider letters than Android phones.
+- **On the smallest phone with the Largest text,** the caller's screen scrolls, and the card scrolls a little after a bingo. How far depends on the device's letters, so the tests have a limit for each. GitHub's computers have wider letters than Android phones.
 
 - **Headings that open are 43 pixels tall.** Our rule is 44.
 
@@ -61,6 +62,7 @@ Try these on a real phone after changing `sw.js`, the manifest or icons:
 - [ ] Android, Chrome: install it, and open it from its icon in airplane mode
 - [ ] Computer, Chrome or Edge: install it, and open it from its icon
 - [ ] Optional, if anyone uses an iPhone (not supported): Safari, **Add to Home Screen**, and open it from its icon in airplane mode
+- [ ] The phone's Back button, by button and by swipe, also in the walkthrough and with Feedback open
 - [ ] The icon isn't cut off, and the name fits under it
 - [ ] Publish a small update: the message shows, **Later** and **Update now** both work, and saved information is still there
 - [ ] Save a backup file, and bring it back on another phone

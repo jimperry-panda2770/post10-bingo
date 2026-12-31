@@ -7,6 +7,24 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.8.0 were copied from `version.js` when this file was started.
 
+## [1.9.0] - 2026-12-30
+
+### Added
+- The phone's Back button closes what's open, and goes from the caller back to the card. From the card, a second press leaves.
+- Feedback on every screen, even the walkthrough, and Send another.
+- Feedback can include a picture of the screen, only if its box is ticked. Everything is covered unless it's marked `data-safe`. A room's code and names, and words that aren't from our own list, never show.
+- Feedback can say which screen, kind of bingo and settings were in use. People see it first, and can untick it.
+
+### Changed
+- The game uses the shared kit 2.2.1 from PWA-Template. `kit.js` is no longer the game's own, and `olderKit` is gone from `scripts/app-facts.js`. `names.js` lists the names the game uses.
+- Match my phone is called System.
+- Choices in Settings wrap, so their words fit with large text.
+- Speaking uses only voices stored on the phone. Without one, the megaphone and the read aloud buttons are hidden.
+- A room's code is taken out of the address as soon as the game opens, so Back can't open the link again.
+
+### Saved data
+- No change.
+
 ## [1.8.1] - 2026-12-30
 
 ### Fixed

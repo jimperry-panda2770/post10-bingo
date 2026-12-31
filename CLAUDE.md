@@ -42,6 +42,8 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 6. Test information is always made up. Never use a real person, or a room code that someone might be using.
 7. Nothing about a game is sent without a room code. A room sends the name, the card, the kind of game and the called words, and the script keeps a private history of room games. If any of that changes, the name screen, Help and README must say so in the same version.
 8. The microphone stays off until someone turns it on, after a screen that explains it. What it hears is never kept or sent by the game.
+9. A room's code, names and how its game is going never go into feedback. `room.js` and `app.js` mark them, and `APP.context` never mentions them.
+10. The game speaks only in voices stored on the phone. Some others send the words over the internet.
 
 ## Versions
 - `version.js` is the source of the version and what people read. `CHANGELOG.md` is for developers. Both change together, or the checks fail.
@@ -51,10 +53,11 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 ## What the game needs to keep
 - Help with the version at the top and a search box, and a walkthrough.
 - "Update ready: X to Y" with Update now, What's new and Later. Nothing installs without a yes while the game is open.
-- Feedback at the top: 1 to 5 stars, then Idea, Problem, Question or Comment.
+- Feedback on every screen: 1 to 5 stars on one row, then Idea, Problem, Question or Comment. A picture of the screen is optional, starts unticked, and covers names and everything about a room.
+- The phone's Back button closes what's open, goes from the caller to the card, and needs a second press to leave from the card.
 - **Vote on ideas**, under More.
 - **About this app** credits Jim Perry, then Claude, then outside sources, with thanks to post 10. It never says where information is stored, and always says the game is fan-made.
-- Six themes, always including Fantastic, light and dark, high contrast, four text sizes and read aloud. The read aloud icon is the letter A with sound waves, never a speaker.
+- Six themes, always including Fantastic, light and dark (called System, Light and Dark), high contrast, four text sizes and read aloud. The read aloud icon is the letter A with sound waves, never a speaker.
 - A marked word is underlined as well as colored.
 - The caller never gets the same word twice.
 - Called words blink on a player's card. The game never marks them for a player. Only the caller's own card can be marked by itself.
@@ -66,9 +69,7 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - The card and its buttons fit without scrolling.
 
 ## The shared parts
-**`kit.js` is this game's own older kit.** It hasn't moved to PWA-Template's shared kit yet. That move is separate work with its own approval. Until then `olderKit` in `scripts/app-facts.js` says so. Take it out in the pull request that moves the game. Don't copy parts of the new kit in one at a time.
-
-**Never edit `working.js`, `working.css`, `saves.js`, `vote.js` or `vote.css` inside the game.** They are the same in every app. `npm run check:kit` fails when a copy was changed.
+**Never edit a kit file inside the game,** not even one line: `kit.js`, `kit.css`, `working.js`, `working.css`, `saves.js`, `back.js`, `back.css`, `vote.js`, `vote.css` and `snapshot.js`. Put the difference in `APP` settings in `version.js`, or in the game's own files. If nothing fits, stop and tell Jim: the kit needs a new setting in PWA-Template first. `npm run check:kit` fails when a copy was changed.
 
 `room.js` is only for this game. It isn't the `rooms.js` in Huzzah Sudoku and Stardust 2048, but uses the same private script.
 
@@ -82,8 +83,8 @@ Fill in every part of `.github/PULL_REQUEST_TEMPLATE.md`: purpose, changes, file
 | `app.js` | Playing, drawing, saving, sounds, listening, walkthrough, settings, backups, Help |
 | `room.js` | Names, kinds of bingo and room codes |
 | `words.js` | The word list |
-| `kit.js` | The older kit: help, feedback, updates, sharing, read aloud |
-| `working.js`, `working.css`, `saves.js`, `vote.js`, `vote.css` | Shared with our other apps |
+| `names.js` | The names from the shared kit that the game uses |
+| `kit.js`, `kit.css`, `working.js`, `working.css`, `saves.js`, `back.js`, `back.css`, `snapshot.js`, `vote.js`, `vote.css` | The shared kit, the same in every app. **Never edit it here** |
 | `version.js`, `CHANGELOG.md` | Version and notes |
 | `sw.js` | Offline use and updates. Change it only with great care |
 | `qrcode.js` | Other people's code. Never edit it |

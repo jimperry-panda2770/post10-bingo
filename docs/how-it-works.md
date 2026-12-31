@@ -49,7 +49,7 @@ The script makes the code and gives the caller's device a key. Only that key can
 
 | To | When | What is sent |
 | --- | --- | --- |
-| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the version and random numbers. Nothing about the card |
+| The App Feedback script (Google) | When someone presses Send | Stars, kind, comment, the version and random numbers. Also which screen, kind of bingo and settings they were using, unless they untick it, and a picture of the screen, only if they tick it. Never a name, a room's code, or how a room's game is going |
 | The App Feedback script (Google) | When someone opens or sends Vote on ideas | To open it, only the game's name. To vote, the thumbs and random numbers |
 | The rooms script (Google) | Only in a room someone started or joined | A random number, the name they typed, their card and the kind of bingo. From the caller, the called words. From a player, that they got bingo |
 | The browser's own speech service | Only while listening is on | Sound from the microphone. The browser decides, and may send it to Google or Apple. The game keeps none of it |
@@ -64,9 +64,17 @@ The tests check everything the game itself sends. A new address needs Jim's appr
 
 Any change to a file people download needs a higher version. Otherwise it never reaches their devices.
 
+## The Back button
+
+`depth()` and `goBack()` in `app.js` say where Back goes. The card is the first screen, and the caller is one step further. Pop-ups from the kit close by themselves. A room's code is taken out of the address by `takeLink()` **before** `Back.start()`, which copies the address. The other way around, going back would open the link again.
+
+## The picture for feedback
+
+`snapshot.js` covers everything that isn't marked `data-safe`. The card, the caller and most menus are marked, because they hold only the game's own words. A room's code, names, and called words that aren't in `words.js` are marked `data-private`, or are in a menu that stays covered. **Never call `allSafe()` for a menu that shows a name, a code or anything a person typed.** `standards.spec.js` checks each of these with a made-up room.
+
 ## How it differs from the template
 
-- **It still has its older `kit.js`**, and no `kit.css`: those looks are in `styles.css`. `olderKit` in `scripts/app-facts.js` says so, and `npm run check:kit` allows it. `working.js`, `saves.js`, `vote.js` and their styles are already the shared ones, and are compared.
+- It uses the shared kit, without changes. `names.js` lists the names the game uses from it, and `styles.css` gives it the game's colors.
 - Its own saving code, in `app.js`.
 - `room.js` belongs to this game only. Huzzah Sudoku and Stardust 2048 share a different `rooms.js`.
 - `qrcode.js` is other people's code, kept exactly as it came. `qr.svg` has to be made again if the game's address ever changes.

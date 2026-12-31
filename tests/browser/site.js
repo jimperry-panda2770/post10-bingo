@@ -38,7 +38,7 @@ const test = base.test.extend({
       // The phone's voice and its listening are pretend ones: self.said holds what was spoken, and self.hear('next word duck') is a sound in the room.
       async open(page, start = data(), { more = {} } = {}) {
         await page.addInitScript(() => {
-          self.said = []; let turn = 0; const voice = { speaking: false, getVoices: () => [{ name: 'Pretend', lang: 'en-US', localService: true, default: true }], addEventListener() {}, cancel() { turn++; voice.speaking = false; }, speak(u) { const t = turn; self.said.push(u.text); voice.speaking = true; setTimeout(() => { if (t !== turn) return; voice.speaking = false; u.onend?.(); }, 100); } }; Object.defineProperty(self, 'speechSynthesis', { value: voice, configurable: true });
+          self.said = []; let turn = 0; const voice = { speaking: false, getVoices: () => [{ name: 'Pretend', lang: 'en-US', localService: true, default: true }], addEventListener() {}, cancel() { turn++; voice.speaking = false; }, speak(u) { const t = turn; self.said.push(u.text); voice.speaking = true; setTimeout(() => { if (t !== turn) return; voice.speaking = false; u.onend?.(); }, 100); } }; Object.defineProperty(self, 'speechSynthesis', { value: voice, configurable: true }); self.SpeechSynthesisUtterance = class { constructor(text) { this.text = text; } }; /* the real one takes only real voices */
           self.mics = 0; let now = null; self.SpeechRecognition = self.webkitSpeechRecognition = class { start() { self.mics++; now = this; } abort() { if (now === this) now = null; setTimeout(() => this.onend?.(), 0); } }; self.hear = (...texts) => { now?.onresult({ results: [Object.assign(texts.map(transcript => ({ transcript })), { isFinal: true })] }); return !!now; };
         });
         await page.clock.install({ time: new Date(NOON) }); await page.goto(`${server.url}icon-192.png`);
@@ -57,7 +57,7 @@ const test = base.test.extend({
 
 const raw = (page, key) => page.evaluate(k => localStorage.getItem(k), key), saved = async (page, key = KEY) => JSON.parse(await raw(page, key));
 const everything = page => page.evaluate(() => ({ ...localStorage }));
-const sheet = page => page.locator('dialog#sheet'), toast = page => page.locator('#toast'), wait = (page, ms) => page.clock.runFor(ms);
+const sheet = page => page.locator('#ksheet'), feed = page => page.locator('#kfeed'), toast = page => page.locator('#ktoast'), wait = (page, ms) => page.clock.runFor(ms);
 // Opens something from the More menu, or goes to the card or the caller.
 const more = async (page, name) => { if (await sheet(page).isVisible()) await page.keyboard.press('Escape'); await page.locator('nav [data-do=more]').click(); await sheet(page).locator('.menu').getByRole('button', { name }).click(); }, go = (page, to) => page.locator(`nav [data-to=${to}]`).click();
 // A square on the card, counted from 0, and a button in the open sheet.
@@ -65,4 +65,4 @@ const square = (page, i) => page.locator(`.board > :nth-child(${i + 1})`), press
 // Answers from outside services, made up here. Nothing in a test reaches the real ones.
 const answer = async (page, address, reply) => { const got = []; await page.context().route(`${address}**`, route => { got.push({ url: route.request().url(), body: route.request().postData() }); const r = reply(got.length); return r === 'offline' ? route.abort() : route.fulfill({ json: r, headers: { 'Access-Control-Allow-Origin': '*' } }); }); return got; };
 
-module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, sheet, toast, wait, more, go, square, press, answer };
+module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, sheet, feed, toast, wait, more, go, square, press, answer };
