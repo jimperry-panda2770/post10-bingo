@@ -6,13 +6,11 @@ Bingo for watching drains get unclogged. Listen for the words, mark your card, a
 
 It installs to the home screen and works offline. There are no accounts, ads or tracking. Room codes need a signal. They share players' names, cards and called words through a private script, which also keeps a history of room games for the app's owner. Games without a code are not recorded. The card and settings stay on the player's own device. Players can choose to have their phone listen for called words. That uses the browser's own speech recognition, which may send sound to Google or Apple. The game doesn't record or keep it.
 
-## Publishing an update
+## Changing the game
 
-1. Open `version.js`. Raise the version number and add a note at the top of the list. `main` is the one line people see first.
-2. Upload every changed file together with `version.js` in one commit to **main**. Start the title with the version, such as `v1.2.0: Add more words`, and summarize the changes in the description.
-3. Players see "Update ready" with the old and new version. It installs when they tap **Update now**.
+`main` is what people play, so nothing goes there directly. Each change gets its own branch and pull request, and merging publishes it. When a file people download changes, raise the version in `version.js` and `CHANGELOG.md`, or players won't get it. Players see what's new and install it when they tap **Update now**.
 
-If `version.js` is not changed, players keep the old copy.
+`npm ci`, then `npm run checks` for the quick checks, or `npm test` for everything. [docs/testing.md](docs/testing.md) explains them, and [docs/how-it-works.md](docs/how-it-works.md) says what is saved and what is sent.
 
 ## Files
 
@@ -27,6 +25,8 @@ If `version.js` is not changed, players keep the old copy.
 | `saves.js` | Warns when saving fails, and keeps a copy of a damaged save. The same in every app that has it |
 | `vote.js`, `vote.css` | Vote on ideas. The list comes from the App Feedback script. The same in every app that has it |
 | `sw.js` | Offline play and updates |
+| `working.js`, `working.css` | Covers the screen while something is saved or sent, then says how it ended. The same in every app that has it |
+| `CLAUDE.md`, `.claude/`, `.github/`, `docs/`, `scripts/`, `tests/` | Rules, checks, tests and guides. Never downloaded by players |
 | `manifest.webmanifest`, `icon-*.png` | Home screen name and icon |
 | `qr.svg` | The code people scan to open the game |
 
