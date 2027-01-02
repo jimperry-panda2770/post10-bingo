@@ -129,8 +129,8 @@ Object.assign(ACTIONS, {
     };
   },
   backup: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({ app: APP.id, version: APP.version, game: { ...S, room: null } })], { type: 'application/json' })); a.download = 'post-10-bingo-backup.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); toast('Backup saved to your downloads.'); },
-  help: () => { help(TOPICS, `<button class="btn main" type="button" data-do="tour">Show me the walkthrough</button>`); allSafe(); },
-  tour: () => tour(0), tourgo: b => tour(+b.dataset.n)
+  help: () => { help(TOPICS, `<button class="btn main" type="button" data-do="tour">Show me around</button>`); allSafe(); },
+  tour: () => tour()
 });
 
 /* ---------- Bingo: a huzzah, the line flashes, and the line can be read back ---------- */
@@ -236,11 +236,18 @@ const TOPICS = [
   ['Installing and updates', ['Open <b>More</b>, then <b>Put it on your phone</b>. It then works without a signal.', 'When there’s an update, a message says which version you have, which one is ready and the main change. It installs when you tap <b>Update now</b>.']]
 ];
 const STEPS = [['Listen for the words', 'Put on a post 10 video. When you hear or see a word on your card, tap its square.'], ['Six kinds of bingo', 'Any line, diagonal, L shape, square, middle nine or full board. The squares you need are highlighted, and the middle one is free.'], ['Or be the caller', 'Swipe left on your card to reach the caller. Called words are crossed off. Tap the megaphone at the top to have your phone say them.'], ['Play together', 'The caller can start a room and share a code. Join with it, and called words blink on your card.'], ['Make it yours', 'More has themes and text sizes. The question mark at the top has help any time.']];
-let step = 0;
-function tour(n) {
-  if (n >= STEPS.length) { close(); return; }
-  open(STEPS[n][0], `<p class="soft small">${n + 1} of ${STEPS.length}</p><p>${STEPS[n][1]}</p><div class="row"><button class="btn main" type="button" data-do="tourgo" data-n="${n + 1}">${n === STEPS.length - 1 ? 'Play' : 'Next'}</button>${n ? `<button class="btn" type="button" data-do="tourgo" data-n="${n - 1}">Back</button>` : ''}</div>`, n === STEPS.length - 1 ? 'Close' : 'Skip'); allSafe(); step = n;
-  whenClosed(() => { if (!S.toured) { S.toured = true; save(); if (!fromLink()) nameSheet(ACTIONS.newgame); return; } $('h1')?.focus({ preventScroll: true }); });
+// A small picture for each step, drawn from the game's own parts.
+const PICS = [
+  () => `<span class="sq">Bridge</span><span class="sq on">Camera</span><span class="sq">Duck</span>`,
+  () => Object.keys(TYPES).map(mini).join(''),
+  () => `${icon('horn')}<span class="sq on">Camera</span>`,
+  () => `${icon('person')}${icon('person')}${icon('person')}`,
+  () => `${icon('more')}${icon('help')}`
+];
+// The shared kit shows the steps: Back, "2 of 5" and Next, with read aloud, Feedback and an X at the top.
+// However it closes, it counts as seen. The first time, a room's link or the question about a name comes next.
+function tour() {
+  Kit.walk('How to play', STEPS.map(([head, text], i) => ({ head, html: `<div class="walkpic" aria-hidden="true">${PICS[i]()}</div><p>${text}</p>` })), { words: 'own', then: () => { if (!S.toured) { S.toured = true; save(); if (!fromLink()) nameSheet(ACTIONS.newgame); return; } $('h1')?.focus({ preventScroll: true }); } });
 }
 
 /* ---------- Swipe between the two screens ---------- */
@@ -254,7 +261,10 @@ function goBack() { if (page !== 'caller') return false; page = 'card'; draw('h1
 
 /* ---------- What Feedback can say about the game. Never a name, a room's code, or how a room's game is going ---------- */
 const SHEETS = ['More', 'New game', 'Settings', 'Help', 'What’s new', 'Share this app', 'About this app', 'Vote on ideas', 'Put it on your phone', 'Sound and listening', 'What kind of bingo?', 'What’s your name?', 'Join a room', 'Read back', 'Let this phone listen?', 'Clear your marks?', 'Close the room?', 'Leave the room?'];
-function screenName() { const t = document.querySelector('#ksheet[open] #sheet-title')?.textContent; return !t ? page === 'caller' ? (joined() ? 'Called words' : 'Caller') : win ? 'Bingo' : 'Your card' : SHEETS.includes(t) ? t : STEPS.some(s => s[0] === t) ? `Walkthrough, step ${step + 1} of ${STEPS.length}` : 'Playing in a room'; } // some titles are a code or a name, so only these are named
+function screenName() { // some titles are a code or a name, so only these are named
+  const t = document.querySelector('#ksheet[open] #sheet-title')?.textContent, at = STEPS.findIndex(x => x[0] === document.querySelector('#ksheet[open][data-walk] .step h3')?.textContent);
+  return at >= 0 ? `Walkthrough, step ${at + 1} of ${STEPS.length}` : !t ? page === 'caller' ? (joined() ? 'Called words' : 'Caller') : win ? 'Bingo' : 'Your card' : SHEETS.includes(t) ? t : 'Playing in a room';
+}
 APP.context = () => {
   const on = (k, t) => `${t} ${S[k] ? 'on' : 'off'}`, how = S.room ? `in a room, as ${S.room.key ? 'the caller' : 'a player'}` : { caller: 'as the caller', player: 'with someone calling', video: 'with a video' }[S.role] || 'not chosen yet';
   return `Screen: ${screenName()}. Kind of bingo: ${TYPES[S.type].name}, ${how}${S.room ? '' : `. ${S.marks.filter(Boolean).length - 1} of 24 marked, ${S.called.length} called`}. Theme: ${THEMES[S.look]}, ${MODES[S.mode]}, text ${TEXTS[S.text]}${S.contrast ? ', high contrast' : ''}. ${on('sound', 'Sound effects')}, ${on('huzzah', 'huzzah')}, ${on('voice', 'spoken words')}, listening ${ear.on ? 'on' : 'off'}, ${on('autoMark', 'marking for the caller')}.`;

@@ -8,6 +8,7 @@
 | `npm run lint` | Common code mistakes and unsafe habits (ESLint) | Seconds |
 | `npm run check:pwa` | Manifest, icons, offline list, links, version, security policy | Seconds |
 | `npm run check:kit` | The shared kit wasn't changed inside this game | Seconds |
+| `npm run check:standards` | Which of our standards this game doesn't have yet. It only warns. See [Standards](https://github.com/jimperry-panda2770/PWA-Template/blob/main/docs/standards.md) | Seconds |
 | `npm run check:production` | Secrets, leftovers and size | Seconds |
 | `npm run test:unit` | That the checks themselves work | Seconds |
 | `npm run checks` | All of the above | About ten seconds |
@@ -26,6 +27,7 @@ There is no build, so "production build" means: serve the real files in a folder
 | `data.spec.js` | Saved games, the first version's game, damage, backups, full storage |
 | `rooms.spec.js` | Rooms with a pretend script, and exactly what is sent |
 | `feedback.spec.js` | Feedback, with a pretend answer, and exactly what is sent |
+| `walk.spec.js` | How to play: the buttons stay put, one line at the top, the pictures, and short messages that stay clear of the main buttons |
 | `standards.spec.js` | The Back button, System, Light and Dark, Feedback on every screen, and what the picture covers. `private.js` helps it look inside the picture |
 | `vote.spec.js` | Voting on ideas, with a pretend list |
 | `injection.spec.js` | Harmful code in backups, links, rooms and messages. Also that the security policy blocks code that gets through |
