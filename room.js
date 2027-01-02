@@ -126,5 +126,5 @@ function takeLink() { const c = location.hash.slice(1).toUpperCase(); if (!/^[A-
 function fromLink() { takeLink(); const c = invited; invited = ''; if (!c) return false; withName(() => joinSheet(c)); return true; }
 addEventListener('hashchange', fromLink);
 function hello() { // on opening: the walkthrough once, then a name, then a game
-  if (!S.toured) return tour(0); if (fromLink()) return; if (!S.name && !S.asked) nameSheet();
+  if (!S.toured) return tour(); if (fromLink()) return; if (!S.name && !S.asked) nameSheet();
 }

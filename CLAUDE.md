@@ -51,7 +51,9 @@ Commit titles start with the version when it changes: `v1.2.0: Add weekly totals
 - Major: people have to do something, or it can't be undone. Minor: something new. Patch: a fix.
 
 ## What the game needs to keep
-- Help with the version at the top and a search box, and a walkthrough.
+`npm run check:standards` says which of our shared standards this game doesn't have yet. It only warns. The answers are in `scripts/standards-here.json`. **Only Jim decides that a standard isn't for this game.**
+
+- Help with the version at the top and a search box, and a walkthrough with a picture for each step.
 - "Update ready: X to Y" with Update now, What's new and Later. Nothing installs without a yes while the game is open.
 - Feedback on every screen: 1 to 5 stars on one row, then Idea, Problem, Question or Comment. A picture of the screen is optional, starts unticked, and covers names and everything about a room.
 - The phone's Back button closes what's open, goes from the caller to the card, and needs a second press to leave from the card.

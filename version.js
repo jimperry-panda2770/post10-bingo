@@ -3,7 +3,7 @@
 self.APP = {
   id: 'post10-bingo',
   name: 'Post 10 Bingo',
-  version: '1.9.0',
+  version: '1.10.0',
   url: 'https://jimperry-panda2770.github.io/post10-bingo/',
   // The address of the App Feedback script. It adds feedback and votes, and gives back only the ideas chosen for the voting list.
   inbox: 'https://script.google.com/macros/s/AKfycbxWFeZYZ_jLXmRfDBljal0DpfrA0Yle0DkfC4VlBH9cVe7kCep90bylw1IdiAhgvQhCvg/exec',
@@ -14,6 +14,8 @@ self.APP = {
   // The words beside the box for app details in Feedback.
   contextLabel: 'Include what I was playing',
   qr: 'qr.svg',
+  // Short messages stay above these buttons.
+  above: 'nav, .acts',
   // This game's own pictures, beside the ones in the shared kit.
   icons: {
     person: 'M12 12a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM4.500 20.500c.6-4 3.600-6 7.500-6s6.900 2 7.500 6',
@@ -23,6 +25,11 @@ self.APP = {
     cards: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16'
   },
   notes: [
+    { version: '1.10.0', date: 'January 1, 2027', main: 'How to play is clearer, and now has pictures.', items: [
+      'How to play works the same way as in our other apps. Back and Next always stay in the same place, and an X closes it.',
+      'Each step has a small picture, can be read aloud, and lets you send feedback.',
+      'Short messages stay clear of the main buttons. Tap one to close it, or have it read aloud.'
+    ] },
     { version: '1.9.0', date: 'December 30, 2026', main: 'Your phone’s Back button works, and Feedback can include a picture.', items: [
       'Your phone’s Back button closes what’s open, and goes from the caller back to your card. From your card, press it twice to leave.',
       'Feedback is on every screen, even the walkthrough. You can send another without starting over.',

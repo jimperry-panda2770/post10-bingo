@@ -7,6 +7,19 @@ Use these headings when they apply: Added, Changed, Fixed, Removed, Security, **
 
 Versions up to 1.8.0 were copied from `version.js` when this file was started.
 
+## [1.10.0] - 2027-01-01
+
+### Added
+- A small picture for each step of the walkthrough, drawn from the game's own parts.
+- `npm run check:standards`, with this game's answers in `scripts/standards-here.json`. It only warns. The workflow and skills use it.
+
+### Changed
+- Shared kit **2.3.1**, from 2.2.1. The walkthrough uses `Kit.walk()`.
+- The kit places short messages above the buttons (`above` in `version.js`). The game's own fixed distances are gone.
+
+### Saved data
+- No change.
+
 ## [1.9.0] - 2026-12-30
 
 ### Added

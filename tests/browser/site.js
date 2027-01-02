@@ -60,9 +60,11 @@ const everything = page => page.evaluate(() => ({ ...localStorage }));
 const sheet = page => page.locator('#ksheet'), feed = page => page.locator('#kfeed'), toast = page => page.locator('#ktoast'), wait = (page, ms) => page.clock.runFor(ms);
 // Opens something from the More menu, or goes to the card or the caller.
 const more = async (page, name) => { if (await sheet(page).isVisible()) await page.keyboard.press('Escape'); await page.locator('nav [data-do=more]').click(); await sheet(page).locator('.menu').getByRole('button', { name }).click(); }, go = (page, to) => page.locator(`nav [data-to=${to}]`).click();
+// How to play: the title of its step. Its Back, Next and Finish are ordinary buttons, for press().
+const head = page => page.locator('#ksheet .step h3');
 // A square on the card, counted from 0, and a button in the open sheet.
 const square = (page, i) => page.locator(`.board > :nth-child(${i + 1})`), press = (page, name) => sheet(page).getByRole('button', { name, exact: true }).click();
 // Answers from outside services, made up here. Nothing in a test reaches the real ones.
 const answer = async (page, address, reply) => { const got = []; await page.context().route(`${address}**`, route => { got.push({ url: route.request().url(), body: route.request().postData() }); const r = reply(got.length); return r === 'offline' ? route.abort() : route.fulfill({ json: r, headers: { 'Access-Control-Allow-Origin': '*' } }); }); return got; };
 
-module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, sheet, feed, toast, wait, more, go, square, press, answer };
+module.exports = { test, expect: base.expect, APP, ROOT, FOLDER, KEY, raw, saved, everything, head, sheet, feed, toast, wait, more, go, square, press, answer };
